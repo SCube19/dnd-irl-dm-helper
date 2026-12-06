@@ -28,6 +28,12 @@ export interface MapControlsOverlayProps {
   tokenPanel: React.ReactNode;
 }
 
+const MIN_BRUSH_SIZE = 1;
+const MAX_BRUSH_SIZE = 7;
+const MIN_GRID_SPACING = 10;
+const MAX_GRID_SPACING = 100;
+const SLIDER_STEP = 1;
+
 const MODE_BUTTONS: [InteractionMode, string][] = [
   [InteractionMode.PAN, "Pan"],
   [InteractionMode.DRAW, "Erase"],
@@ -144,9 +150,9 @@ export const MapControlsOverlay = ({
               <SliderPrimary
                 value={eraseSize}
                 onValueChange={setEraseSize}
-                minimumValue={1}
-                maximumValue={7}
-                step={1}
+                minimumValue={MIN_BRUSH_SIZE}
+                maximumValue={MAX_BRUSH_SIZE}
+                step={SLIDER_STEP}
                 className="w-32"
               />
             </View>
@@ -160,9 +166,9 @@ export const MapControlsOverlay = ({
               <SliderPrimary
                 value={gridSpacing}
                 onValueChange={setGridSpacing}
-                minimumValue={10}
-                maximumValue={100}
-                step={1}
+                minimumValue={MIN_GRID_SPACING}
+                maximumValue={MAX_GRID_SPACING}
+                step={SLIDER_STEP}
                 className="w-32"
               />
             </View>

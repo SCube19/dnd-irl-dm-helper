@@ -20,15 +20,17 @@ import {
   TokenLayer,
   UILayer,
   MapSpaceLayerView,
+  MAP_INITIAL_SCALE,
+  MAP_MAX_SCALE,
+  MAP_MIN_SCALE,
+  HUD_Z,
   LAYER_Z,
   createRecordLayerStorage,
   type SerializedLayers,
 } from "../layers";
 
-const maxScale = 5;
-const minScale = 0.25;
-const initialScale = 1;
-const maxResolution = 1024;
+const MAX_RESOLUTION = 1024;
+const DEFAULT_MAP_NAME = "Unnamed Map";
 
 interface MapScreenProps {
   route: any;
@@ -38,7 +40,7 @@ interface MapScreenProps {
 function getImageDimensions(
   uri: string | number,
 ): Promise<{ width: number; height: number }> {
-  const fallback = { width: maxResolution, height: maxResolution };
+  const fallback = { width: MAX_RESOLUTION, height: MAX_RESOLUTION };
   if (typeof uri === "number") {
     const { width, height } = Image.resolveAssetSource(uri) ?? {};
     return Promise.resolve(width && height ? { width, height } : fallback);
@@ -71,7 +73,11 @@ function MapScreen({ route }: MapScreenProps) {
     () => ({ width: windowWidth, height: windowHeight }),
     [windowWidth, windowHeight],
   );
-  const mapTransform = useMapTransform(containerSize, imageSize, initialScale);
+  const mapTransform = useMapTransform(
+    containerSize,
+    imageSize,
+    MAP_INITIAL_SCALE,
+  );
   const metaRef = useLatest({ mapUri, mapName, currentDisplayUri });
 
   useEffect(() => {
@@ -82,13 +88,14 @@ function MapScreen({ route }: MapScreenProps) {
       const displayUri = session.imageUri || mapUri;
       const originalSize = await getImageDimensions(displayUri);
       const maxDim = Math.max(originalSize.width, originalSize.height);
-      const downScale = maxDim > maxResolution ? maxDim / maxResolution : 1;
+      const downScale =
+        maxDim > MAX_RESOLUTION ? maxDim / MAX_RESOLUTION : 1;
 
       setImageSize({
         width: originalSize.width / downScale,
         height: originalSize.height / downScale,
       });
-      setMapName(session.name || "Unnamed Map");
+      setMapName(session.name || DEFAULT_MAP_NAME);
       setCurrentDisplayUri(displayUri);
       setInitialLayersData({
         ...(session.gridSpacing
@@ -135,8 +142,8 @@ function MapScreen({ route }: MapScreenProps) {
           <OrchestratedInteractionConnector
             transform={mapTransform}
             imageSize={imageSize}
-            maxScale={maxScale}
-            minScale={minScale}
+            maxScale={MAP_MAX_SCALE}
+            minScale={MAP_MIN_SCALE}
             mode={interactionMode}
           >
             <MapSpaceLayerView zIndex={LAYER_Z.MAP}>
@@ -154,7 +161,7 @@ function MapScreen({ route }: MapScreenProps) {
             <FogLayer />
           </OrchestratedInteractionConnector>
 
-          <LayerOrchestrator.Layer order={10} passThrough>
+          <LayerOrchestrator.Layer order={HUD_Z.CONTROLS} passThrough>
             <UILayer
               mapName={mapName}
               onMapNameChange={setMapName}

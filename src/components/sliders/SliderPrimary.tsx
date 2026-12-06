@@ -10,6 +10,11 @@ import Animated, {
 } from "react-native-reanimated";
 import turbulence from "../../../assets/turbulence.svg";
 
+const DEFAULT_SLIDER_STEP = 0.1;
+const SLIDER_HANDLE_SIZE = 16;
+const THUMB_PRESSED_SCALE = 1.2;
+const THUMB_SCALE_DURATION_MS = 100;
+
 interface SliderPrimaryProps {
   value?: number;
   onValueChange?: (value: number) => void;
@@ -24,7 +29,7 @@ const SliderPrimary = ({
   onValueChange,
   minimumValue = 0,
   maximumValue = 1,
-  step = 0.1,
+  step = DEFAULT_SLIDER_STEP,
   className = "",
 }: SliderPrimaryProps) => {
   const [width, setWidth] = useState(0);
@@ -51,7 +56,10 @@ const SliderPrimary = ({
 
     const rawProgress = Math.max(
       0,
-      Math.min(1, (x - 16) / Math.max(1, width - 16)),
+      Math.min(
+        1,
+        (x - SLIDER_HANDLE_SIZE) / Math.max(1, width - SLIDER_HANDLE_SIZE),
+      ),
     );
     const range = maximumValue - minimumValue;
     let newValue = minimumValue + rawProgress * range;
@@ -86,12 +94,19 @@ const SliderPrimary = ({
 
   const thumbStyle = useAnimatedStyle(() => ({
     transform: [
-      { scale: withTiming(isPressed.value ? 1.2 : 1, { duration: 100 }) },
+      {
+        scale: withTiming(isPressed.value ? THUMB_PRESSED_SCALE : 1, {
+          duration: THUMB_SCALE_DURATION_MS,
+        }),
+      },
     ],
   }));
 
   const trackStyle = useAnimatedStyle(() => ({
-    width: width <= 0 ? 16 : 16 + progress.value * (width - 16),
+    width:
+      width <= 0
+        ? SLIDER_HANDLE_SIZE
+        : SLIDER_HANDLE_SIZE + progress.value * (width - SLIDER_HANDLE_SIZE),
   }));
 
   return (
