@@ -1,7 +1,8 @@
+import { useEffect } from "react";
 import { Gesture } from "react-native-gesture-handler";
 import { SharedValue } from "react-native-reanimated";
-import { MapTransformState } from "./useMapTransform";
-import { Point } from "../types/common";
+import { MapTransformState } from "../../../hooks/useMapTransform";
+import type { XY } from "../../../types/common";
 
 export interface RectSelectState {
   isActive: SharedValue<boolean>;
@@ -14,46 +15,46 @@ export interface RectSelectState {
 interface RectSelectGestureProps {
   transform: MapTransformState;
   rectState: RectSelectState;
-  onRectSelect?: (start: Point, end: Point) => void;
+  onSelect?: (start: XY, end: XY) => void;
   enabled: boolean;
 }
 
 export function useRectSelectGesture({
   transform,
   rectState,
-  onRectSelect,
+  onSelect,
   enabled,
 }: RectSelectGestureProps) {
   const { getContentPoint } = transform;
 
-  const dragGesture = Gesture.Pan()
+  useEffect(() => {
+    if (!enabled) rectState.isActive.value = false;
+  }, [enabled, rectState.isActive]);
+
+  return Gesture.Pan()
     .enabled(enabled)
     .minDistance(1)
-    .onStart((event) => {
-      const pt = getContentPoint({ x: event.x, y: event.y });
+    .onStart((e) => {
+      const pt = getContentPoint(e);
       rectState.isActive.value = true;
       rectState.startX.value = pt.x;
       rectState.startY.value = pt.y;
       rectState.currentX.value = pt.x;
       rectState.currentY.value = pt.y;
     })
-    .onUpdate((event) => {
-      const pt = getContentPoint({ x: event.x, y: event.y });
+    .onUpdate((e) => {
+      const pt = getContentPoint(e);
       rectState.currentX.value = pt.x;
       rectState.currentY.value = pt.y;
     })
     .onEnd(() => {
-      if (onRectSelect) {
-        onRectSelect(
-          new Point(rectState.startX.value, rectState.startY.value),
-          new Point(rectState.currentX.value, rectState.currentY.value),
-        );
-      }
+      onSelect?.(
+        { x: rectState.startX.value, y: rectState.startY.value },
+        { x: rectState.currentX.value, y: rectState.currentY.value },
+      );
     })
     .onFinalize(() => {
       rectState.isActive.value = false;
     })
     .runOnJS(true);
-
-  return dragGesture;
 }

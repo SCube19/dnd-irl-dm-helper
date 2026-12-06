@@ -3,7 +3,7 @@ import { View, Text, TextInput, Pressable } from "react-native";
 import ButtonPrimary from "./buttons/ButtonPrimary";
 import ButtonSecondary from "./buttons/ButtonSecondary";
 import SliderPrimary from "./sliders/SliderPrimary";
-import { InteractionMode } from "../types/common";
+import { InteractionMode } from "../layers/interaction";
 import SwitchPrimary from "./switches/SwitchPrimary";
 import Card from "./cards/Card";
 import { ViewerRole } from "../types/common";

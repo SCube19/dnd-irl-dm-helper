@@ -1,3 +1,4 @@
+export { OrchestratedInteractionConnector } from "./OrchestratedInteractionConnector";
 export {
   createLayerEventBus,
   LayerInteractionContext,
@@ -14,3 +15,11 @@ export type {
   PointPayload,
   RectPayload,
 } from "./events";
+export { InteractionMode, MODE_BINDINGS, RECT_VARIANT_STYLES } from "./modes";
+export type {
+  PointEventMapper,
+  RectEventMapper,
+  RectVariant,
+  RectSelectBinding,
+  ModeBinding,
+} from "./modes";
