@@ -1,21 +1,24 @@
 import React from "react";
 import FogShader from "../../shaders/FogShader";
 import { useFogOfWar } from "../../hooks/useFogOfWar";
-import { defineLayerKey, useLayerStore } from "../orchestrator";
+import {
+  defineLayerKey,
+  useLayerPersistence,
+  useLayerStore,
+} from "../orchestrator";
 import { useLayerInteraction } from "../interaction";
 import { LAYER_Z, MapSpaceLayerView } from "../viewport";
 import { useGrid } from "./grid";
-import {
-  Point,
-  type Measure,
-  type ViewerRole,
-  type XY,
-} from "../../types/common";
+import { Measure, Point, ViewerRole, XY } from "../../types/common";
 
 export interface FogLayerState {
   visible: boolean;
   viewerRole: ViewerRole;
   eraseSize: number;
+}
+
+interface SerializedFog extends Partial<FogLayerState> {
+  texture?: string | null;
 }
 
 export const FogLayerKey = defineLayerKey<FogLayerState>("fog", {
@@ -24,15 +27,30 @@ export const FogLayerKey = defineLayerKey<FogLayerState>("fog", {
   eraseSize: 1,
 });
 
-type FogPaintFn = (point: Point, size: Measure) => void;
+type PaintFn = (coord: Point, dim: Measure) => void;
 
 export function FogLayer() {
   const { imageSize, gridSpacing, pixelToGrid } = useGrid();
-  const [{ visible, viewerRole, eraseSize }] = useLayerStore(FogLayerKey);
-  const { revealTexture, handleReveal, handleHide, getFogEpochNow } =
-    useFogOfWar(imageSize, gridSpacing);
+  const [{ visible, viewerRole, eraseSize }, setFogState] =
+    useLayerStore(FogLayerKey);
+  const {
+    revealTexture,
+    handleReveal,
+    handleHide,
+    serializeTexture,
+    deserializeTexture,
+    getFogEpochNow,
+  } = useFogOfWar(imageSize, gridSpacing);
 
-  const paintBrush = (paint: FogPaintFn, point: XY) => {
+  useLayerPersistence<FogLayerState, SerializedFog>(FogLayerKey, {
+    serialize: (state) => ({ ...state, texture: serializeTexture() }),
+    deserialize: ({ texture, ...saved }) => {
+      if (texture) deserializeTexture(texture);
+      setFogState((prev) => ({ ...prev, ...saved }));
+    },
+  });
+
+  const paintBrush = (point: XY, paint: PaintFn) => {
     if (!visible) return;
     const { gridX, gridY } = pixelToGrid(point);
     const half = Math.floor(eraseSize / 2);
@@ -42,7 +60,7 @@ export function FogLayer() {
     });
   };
 
-  const paintRect = (paint: FogPaintFn, start: XY, end: XY) => {
+  const paintRect = (start: XY, end: XY, paint: PaintFn) => {
     if (!visible) return;
     const a = pixelToGrid(start);
     const b = pixelToGrid(end);
@@ -55,10 +73,10 @@ export function FogLayer() {
   };
 
   useLayerInteraction({
-    fogRevealPoint: ({ point }) => paintBrush(handleReveal, point),
-    fogHidePoint: ({ point }) => paintBrush(handleHide, point),
-    fogRevealRect: ({ start, end }) => paintRect(handleReveal, start, end),
-    fogHideRect: ({ start, end }) => paintRect(handleHide, start, end),
+    fogRevealPoint: ({ point }) => paintBrush(point, handleReveal),
+    fogHidePoint: ({ point }) => paintBrush(point, handleHide),
+    fogRevealRect: ({ start, end }) => paintRect(start, end, handleReveal),
+    fogHideRect: ({ start, end }) => paintRect(start, end, handleHide),
   });
 
   if (!visible || !revealTexture || imageSize.width === 0) return null;

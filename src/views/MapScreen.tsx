@@ -15,10 +15,12 @@ import {
   OrchestratedInteractionConnector,
   FogLayer,
   GridLayer,
+  GridLayerKey,
   TokenLayer,
   UILayer,
   MapSpaceLayerView,
   LAYER_Z,
+  type SerializedLayers,
 } from "../layers";
 
 const maxScale = 5;
@@ -55,6 +57,9 @@ function MapScreen({ route }: MapScreenProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [currentDisplayUri, setCurrentDisplayUri] = useState<any>(mapUri);
   const [mapName, setMapName] = useState<string>("");
+  const [initialLayersData, setInitialLayersData] = useState<
+    SerializedLayers | undefined
+  >(undefined);
   const [interactionMode, setInteractionMode] = useState<InteractionMode>(
     InteractionMode.PAN,
   );
@@ -82,20 +87,30 @@ function MapScreen({ route }: MapScreenProps) {
       });
       setMapName(session.name || "Unnamed Map");
       setCurrentDisplayUri(displayUri);
+      setInitialLayersData({
+        ...(session.gridSpacing
+          ? { [GridLayerKey.id]: { spacing: session.gridSpacing } }
+          : {}),
+        ...(session.layers ?? {}),
+      });
       setIsLoading(false);
     };
 
     loadInit();
   }, [mapUri]);
 
-  const handleSave = useCallback(async () => {
-    if (!mapUri) return;
-    await MapDataStorage.saveMapData(mapUri, {
-      name: mapName,
-      imageUri: currentDisplayUri,
-    });
-    alert("Map state saved!");
-  }, [mapUri, mapName, currentDisplayUri]);
+  const handleSave = useCallback(
+    async (layersData: SerializedLayers) => {
+      if (!mapUri) return;
+      await MapDataStorage.saveMapData(mapUri, {
+        name: mapName,
+        imageUri: currentDisplayUri,
+        layers: layersData,
+      });
+      alert("Map state saved!");
+    },
+    [mapUri, mapName, currentDisplayUri],
+  );
 
   if (isLoading || imageSize.width === 0) {
     return (
@@ -111,7 +126,7 @@ function MapScreen({ route }: MapScreenProps) {
         style={{ width: containerSize.width, height: containerSize.height }}
         className="bg-base-300"
       >
-        <LayerOrchestrator>
+        <LayerOrchestrator initialLayersData={initialLayersData}>
           <OrchestratedInteractionConnector
             transform={mapTransform}
             imageSize={imageSize}

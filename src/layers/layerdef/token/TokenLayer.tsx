@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { clamp } from "react-native-reanimated";
-import { useLayerStore } from "../../orchestrator";
+import {
+  useLayerPersistence,
+  useLayerStore,
+} from "../../orchestrator";
 import {
   useLayerInteraction,
   type OptionalPointPayload,
@@ -27,8 +30,12 @@ import {
 import {
   TokenLayerKey,
   createTokenId,
+  isTokenSize,
+  normalizeToken,
   type GridCell,
+  type PersistedTokenLayerState,
   type Token,
+  type TokenLayerState,
 } from "./tokenTypes";
 
 /** Dragging further than this (squared px) hides hover/selection previews. */
@@ -139,6 +146,31 @@ export function TokenLayer() {
     setHeldTokenId(null);
     setHoverCell(null);
   };
+
+  useLayerPersistence<TokenLayerState, PersistedTokenLayerState>(
+    TokenLayerKey,
+    {
+      serialize: (state) => ({
+        tokens: state.tokens,
+        activeColor: state.activeColor,
+        activeSize: state.activeSize,
+        activeImageUri: state.activeImageUri,
+      }),
+      deserialize: (data) => {
+        if (!data) return;
+        const restoredTokens = data.tokens?.map(normalizeToken);
+        cancelActiveDrag(restoredTokens ?? tokens);
+        setTokenState((prev) => ({
+          tokens: restoredTokens ?? prev.tokens,
+          activeColor: data.activeColor ?? prev.activeColor,
+          activeSize: isTokenSize(data.activeSize)
+            ? data.activeSize
+            : prev.activeSize,
+          activeImageUri: data.activeImageUri ?? prev.activeImageUri,
+        }));
+      },
+    },
+  );
 
   const startDrag = ({ point }: PointPayload) => {
     const target = findTokenAtPoint(point);
