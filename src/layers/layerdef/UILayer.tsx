@@ -2,11 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { MapControlsOverlay } from "../../components/MapControlsOverlay";
 import { TokenBrushPanel } from "../../components/TokenBrushPanel";
-import {
-  useLayerStore,
-  useSerializeLayers,
-  type SerializedLayers,
-} from "../orchestrator";
+import { useLayerPersistenceControls, useLayerStore } from "../orchestrator";
 import { FogLayerKey, type FogLayerState } from "./FogLayer";
 import { GridLayerKey } from "./grid";
 import { TokenLayerKey, type TokenLayerState } from "./token";
@@ -18,7 +14,6 @@ const DEFAULT_TOKEN_RGB = { r: 239, g: 68, b: 68 };
 interface UILayerProps {
   mapName: string;
   onMapNameChange: (name: string) => void;
-  onSave: (layersData: SerializedLayers) => void | Promise<void>;
   interactionMode: InteractionMode;
   onInteractionModeChange: (mode: InteractionMode) => void;
 }
@@ -27,7 +22,6 @@ interface UILayerProps {
 export function UILayer({
   mapName,
   onMapNameChange,
-  onSave,
   interactionMode,
   onInteractionModeChange,
 }: UILayerProps) {
@@ -35,7 +29,7 @@ export function UILayer({
   const [fog, setFog] = useLayerStore(FogLayerKey);
   const [grid, setGrid] = useLayerStore(GridLayerKey);
   const [tokens, setTokens] = useLayerStore(TokenLayerKey);
-  const serializeLayers = useSerializeLayers();
+  const { saveAll } = useLayerPersistenceControls();
 
   const updateFog = (patch: Partial<FogLayerState>) =>
     setFog((prev) => ({ ...prev, ...patch }));
@@ -44,7 +38,7 @@ export function UILayer({
 
   const handleSave = async () => {
     setIsEditingName(false);
-    await onSave(serializeLayers());
+    await saveAll();
   };
 
   return (
