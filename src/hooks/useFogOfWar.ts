@@ -12,13 +12,24 @@ import { Point, Measure } from "../types/common";
 const MAX_ANIMATION_TIME_MS = 10000;
 const EPOCH_RESET_INTERVAL_MS = 3600 * 1000;
 const HIDE_COLOR = "#00000000";
+const RGB_CHANNEL_MAX = 255.0;
+const BYTE_MASK = 0xff;
+const RED_SHIFT_BITS = 16;
+const GREEN_SHIFT_BITS = 8;
+const TIMESTAMP_24BIT_MODULUS = 1 << 24;
+const EPOCH_RESET_COLOR_MATRIX = [
+  0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0,
+  0, 0, 0, 1 / RGB_CHANNEL_MAX, 0,
+  0, 0, 0, 1, 0,
+];
 
 /** Encodes a 24-bit integer into RGB (alpha stays 1 to avoid premultiply). */
 function rgb24Split(value24: number): Float32Array {
   return new Float32Array([
-    ((value24 >>> 16) & 0xff) / 255.0,
-    ((value24 >>> 8) & 0xff) / 255.0,
-    (value24 & 0xff) / 255.0,
+    ((value24 >>> RED_SHIFT_BITS) & BYTE_MASK) / RGB_CHANNEL_MAX,
+    ((value24 >>> GREEN_SHIFT_BITS) & BYTE_MASK) / RGB_CHANNEL_MAX,
+    (value24 & BYTE_MASK) / RGB_CHANNEL_MAX,
     1.0,
   ]);
 }
@@ -104,12 +115,7 @@ export function useFogOfWar(
     epoch.value = performance.now() - MAX_ANIMATION_TIME_MS;
     const filterPaint = Skia.Paint();
     filterPaint.setColorFilter(
-      Skia.ColorFilter.MakeMatrix([
-        0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0,
-        0, 0, 0, 1 / 255, 0,
-        0, 0, 0, 1, 0,
-      ]),
+      Skia.ColorFilter.MakeMatrix(EPOCH_RESET_COLOR_MATRIX),
     );
     filterPaint.setBlendMode(BlendMode.Src);
     surface.getCanvas().drawImage(surface.makeImageSnapshot(), 0, 0, filterPaint);
@@ -141,7 +147,7 @@ export function useFogOfWar(
         paint.setColor(new Float32Array([0.0, 0.0, 0.0, 0.0]));
         paint.setBlendMode(BlendMode.Src);
       } else {
-        paint.setColor(rgb24Split(getFogEpochNow() % 16777216));
+        paint.setColor(rgb24Split(getFogEpochNow() % TIMESTAMP_24BIT_MODULUS));
         paint.setBlendMode(BlendMode.DstOver);
       }
 

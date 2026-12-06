@@ -1,6 +1,12 @@
 import type { XY } from "../../../types/common";
 import type { GridCell, Token, TokenSize } from "./tokenTypes";
 
+const MIN_TOKEN_DIAMETER_PX = 6;
+const TOKEN_CELL_FILL_RATIO = 0.8;
+const MIN_TOKEN_BORDER_PX = 1.5;
+const TOKEN_BORDER_RATIO = 0.06;
+const TOKEN_HIT_SLOP_CELLS = 0.15;
+
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
@@ -54,15 +60,22 @@ export function createTokenGeometry({
   boundX,
   boundY,
 }: TokenGridMetrics) {
-  const unitDiameter = Math.max(6, Math.round(gridSpacing * 0.8));
+  const unitDiameter = Math.max(
+    MIN_TOKEN_DIAMETER_PX,
+    Math.round(gridSpacing * TOKEN_CELL_FILL_RATIO),
+  );
   const offset = (gridSpacing - unitDiameter) / 2;
-  const borderWidth = Math.max(1.5, Math.round(gridSpacing * 0.06));
+  const borderWidth = Math.max(
+    MIN_TOKEN_BORDER_PX,
+    Math.round(gridSpacing * TOKEN_BORDER_RATIO),
+  );
 
   const diameterFor = (size: TokenSize) =>
     (size - 1) * gridSpacing + unitDiameter;
   const radiusFor = (size: TokenSize) => diameterFor(size) / 2;
   /** How far from a token's center a press still grabs it. */
-  const hitRadiusFor = (size: TokenSize) => gridSpacing * (size * 0.5 + 0.15);
+  const hitRadiusFor = (size: TokenSize) =>
+    gridSpacing * (size * 0.5 + TOKEN_HIT_SLOP_CELLS);
 
   const pixelToCell = (p: XY): GridCell => ({
     gridX: Math.floor(p.x / gridSpacing),

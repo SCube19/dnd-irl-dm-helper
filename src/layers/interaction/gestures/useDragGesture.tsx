@@ -3,6 +3,8 @@ import { Gesture } from "react-native-gesture-handler";
 import { MapTransformState } from "../../../hooks/useMapTransform";
 import type { XY } from "../../../types/common";
 
+const CURSOR_GRABBING = "grabbing";
+
 interface DragGestureProps {
   transform: MapTransformState;
   isDraggingRef: RefObject<boolean>;
@@ -46,7 +48,7 @@ export function useDragGesture({
     .onBegin((e) => {
       isDraggingRef.current = true;
       activeOnEndRef.current = onEnd;
-      setCursor("grabbing");
+      setCursor(CURSOR_GRABBING);
       onStart?.(getContentPoint(e));
     })
     .onUpdate((e) => onMove?.(getContentPoint(e)))

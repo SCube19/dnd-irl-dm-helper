@@ -21,10 +21,16 @@ interface SerializedFog extends Partial<FogLayerState> {
   texture?: string | null;
 }
 
-export const FogLayerKey = defineLayerKey<FogLayerState>("fog", {
+const FOG_LAYER_ID = "fog";
+const DEFAULT_VIEWER_ROLE: ViewerRole = "dm";
+const DEFAULT_ERASE_SIZE = 1;
+const DM_FOG_OPACITY = 0.35;
+const PLAYER_FOG_OPACITY = 1.0;
+
+export const FogLayerKey = defineLayerKey<FogLayerState>(FOG_LAYER_ID, {
   visible: true,
-  viewerRole: "dm",
-  eraseSize: 1,
+  viewerRole: DEFAULT_VIEWER_ROLE,
+  eraseSize: DEFAULT_ERASE_SIZE,
 });
 
 type PaintFn = (coord: Point, dim: Measure) => void;
@@ -87,7 +93,11 @@ export function FogLayer() {
         shaderSize={imageSize}
         squareSize={{ width: gridSpacing, height: gridSpacing }}
         revealTexture={revealTexture}
-        fogOpacity={viewerRole === "dm" ? 0.35 : 1.0}
+        fogOpacity={
+          viewerRole === DEFAULT_VIEWER_ROLE
+            ? DM_FOG_OPACITY
+            : PLAYER_FOG_OPACITY
+        }
         getFogEpochNow={getFogEpochNow}
       />
     </MapSpaceLayerView>

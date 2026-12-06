@@ -2,6 +2,10 @@ import React, { createContext, useContext, useMemo } from "react";
 import { View, StyleSheet } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 
+export const MAP_MIN_SCALE = 0.25;
+export const MAP_MAX_SCALE = 5;
+export const MAP_INITIAL_SCALE = 1;
+
 export interface MapSpaceValue {
   imageSize: { width: number; height: number };
   scale: SharedValue<number>;

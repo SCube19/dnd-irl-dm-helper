@@ -5,11 +5,13 @@ import { TokenBrushPanel } from "../../components/TokenBrushPanel";
 import { useLayerPersistenceControls, useLayerStore } from "../orchestrator";
 import { FogLayerKey, type FogLayerState } from "./FogLayer";
 import { GridLayerKey } from "./grid";
-import { TokenLayerKey, type TokenLayerState } from "./token";
+import {
+  DEFAULT_TOKEN_RGB,
+  TokenLayerKey,
+  type TokenLayerState,
+} from "./token";
 import { InteractionMode } from "../interaction";
 import { parseRgbString, toRgbString } from "../../utils/color";
-
-const DEFAULT_TOKEN_RGB = { r: 239, g: 68, b: 68 };
 
 interface UILayerProps {
   mapName: string;
