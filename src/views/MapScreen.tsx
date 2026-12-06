@@ -7,7 +7,6 @@ import {
   Text,
 } from "react-native";
 import { MapInteractionConnector } from "../components/MapInteractionConnector";
-import { MapGrid } from "../components/MapGrid";
 import { MapControlsOverlay } from "../components/MapControlsOverlay";
 import "../styles/global.css";
 import FogShader from "../shaders/FogShader";
@@ -16,6 +15,13 @@ import { useFogOfWar } from "../hooks/useFogOfWar";
 import * as MapDataStorage from "../utils/MapDataStorage";
 import { InteractionMode, Point, Measure } from "../types/common";
 import { ViewerRole } from "../types/common";
+import {
+  GridLayer,
+  GridLayerKey,
+  LayerOrchestrator,
+  MapSpaceProvider,
+  useLayerStore,
+} from "../layers";
 
 interface MapScreenProps {
   route: any;
@@ -27,9 +33,17 @@ const initialScale: number = 1;
 const maxResolution = 1024;
 
 function MapScreen({ route }: MapScreenProps) {
+  return (
+    <LayerOrchestrator>
+      <MapScreenContent route={route} />
+    </LayerOrchestrator>
+  );
+}
+
+function MapScreenContent({ route }: MapScreenProps) {
+  const [, setGridState] = useLayerStore(GridLayerKey);
   const { map: mapUri } = route.params || {};
 
-  const [scale, setScale] = useState<number>(1);
   const [interactionMode, setInteractionMode] = useState<InteractionMode>(
     InteractionMode.PAN,
   );
@@ -45,8 +59,6 @@ function MapScreen({ route }: MapScreenProps) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const containerSize = { width: windowWidth, height: windowHeight };
 
-  const gridColor: string = "#ddddddb0";
-
   const [fogOfWarVisible, setFogOfWarVisible] = useState<boolean>(true);
   const [viewerRole, setViewerRole] = useState<ViewerRole>("dm");
 
@@ -61,6 +73,10 @@ function MapScreen({ route }: MapScreenProps) {
     resetFogOfWar,
     getFogEpochNow,
   } = useFogOfWar(imageSize, 15);
+
+  useEffect(() => {
+    setGridState({ spacing: gridSpacing });
+  }, [gridSpacing, setGridState]);
 
   // Load initial data
   useEffect(() => {
@@ -187,7 +203,6 @@ function MapScreen({ route }: MapScreenProps) {
           transform={mapTransform}
           maxScale={maxScale}
           minScale={minScale}
-          onScaleUpdate={(newScale) => setScale(newScale)}
           onTouch={onTouchProxy}
           onDraw={onDrawProxy}
           onRectSelect={(start: any, end: any) => {
@@ -215,43 +230,46 @@ function MapScreen({ route }: MapScreenProps) {
             }}
             className="transition-opacity duration-300"
           >
-            <Image
-              source={
-                typeof currentDisplayUri === "string"
-                  ? { uri: currentDisplayUri }
-                  : currentDisplayUri
-              }
-              style={{
-                width: imageSize.width,
-                height: imageSize.height,
-              }}
-              onLoad={() => {
-                setTimeout(() => setIsMapReady(true), 50);
-              }}
-            />
-            <View className="w-full h-full absolute z-20 left-0 top-0">
-              {fogOfWarVisible && (
-                <FogShader
-                  shaderSize={{
-                    width: imageSize.width,
-                    height: imageSize.height,
-                  }}
-                  squareSize={{
-                    width: gridSpacing,
-                    height: gridSpacing,
-                  }}
-                  revealTexture={revealTexture}
-                  fogOpacity={viewerRole === "dm" ? 0.35 : 1.0}
-                  getFogEpochNow={getFogEpochNow}
-                />
-              )}
-            </View>
-            <MapGrid
-              gridSpacing={gridSpacing}
-              color={gridColor}
-              gridSize={{ width: imageSize.width, height: imageSize.height }}
-              scale={scale}
-            />
+            <MapSpaceProvider
+              imageSize={imageSize}
+              scale={mapTransform.scale}
+              translationX={mapTransform.translationX}
+              translationY={mapTransform.translationY}
+              containerSize={containerSize}
+            >
+              <Image
+                source={
+                  typeof currentDisplayUri === "string"
+                    ? { uri: currentDisplayUri }
+                    : currentDisplayUri
+                }
+                style={{
+                  width: imageSize.width,
+                  height: imageSize.height,
+                }}
+                onLoad={() => {
+                  setTimeout(() => setIsMapReady(true), 50);
+                }}
+              />
+              <View className="w-full h-full absolute z-20 left-0 top-0">
+                {fogOfWarVisible && (
+                  <FogShader
+                    shaderSize={{
+                      width: imageSize.width,
+                      height: imageSize.height,
+                    }}
+                    squareSize={{
+                      width: gridSpacing,
+                      height: gridSpacing,
+                    }}
+                    revealTexture={revealTexture}
+                    fogOpacity={viewerRole === "dm" ? 0.35 : 1.0}
+                    getFogEpochNow={getFogEpochNow}
+                  />
+                )}
+              </View>
+              <GridLayer />
+            </MapSpaceProvider>
           </View>
         </MapInteractionConnector>
 
