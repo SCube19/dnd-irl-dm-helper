@@ -1,8 +1,11 @@
 import { createContext, useContext } from "react";
 import type { LayerStore } from "./store";
+import type { LayerPersistence } from "./persistence";
 
+/** Stable for the orchestrator's lifetime, so reading it never re-renders. */
 export interface LayerServices {
   store: LayerStore;
+  persistence: LayerPersistence;
 }
 
 export const LayerServicesContext = createContext<LayerServices | null>(null);

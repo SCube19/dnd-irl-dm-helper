@@ -5,22 +5,38 @@ import {
   LayerInteractionContext,
 } from "../interaction/events";
 import { LayerServicesContext } from "./OrchestratorContext";
+import {
+  createLayerPersistence,
+  type SerializedLayers,
+} from "./persistence";
 import { createLayerStore } from "./store";
 
 export interface LayerOrchestratorProps {
+  /** Saved per-layer blobs loaded from storage, keyed by each layer's id. */
+  initialLayersData?: SerializedLayers;
   children: React.ReactNode;
 }
 
 /**
- * Root container for map layers. Owns the shared layer store and interaction
- * event bus, exposing them via separate contexts so map-space and screen-space
- * layers can share state and dispatch/subscribe to events cleanly.
+ * Root container for map layers. Owns the shared layer store, persistence
+ * registry, and interaction event bus, exposing them via separate contexts so
+ * map-space and screen-space layers can share state and dispatch/subscribe to
+ * events cleanly.
  */
-export function LayerOrchestrator({ children }: LayerOrchestratorProps) {
-  const [context] = useState(() => ({
-    services: { store: createLayerStore() },
-    events: createLayerEventBus(),
-  }));
+export function LayerOrchestrator({
+  initialLayersData,
+  children,
+}: LayerOrchestratorProps) {
+  const [context] = useState(() => {
+    const store = createLayerStore();
+    return {
+      services: {
+        store,
+        persistence: createLayerPersistence(store, initialLayersData),
+      },
+      events: createLayerEventBus(),
+    };
+  });
 
   return (
     <LayerServicesContext.Provider value={context.services}>
