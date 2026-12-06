@@ -7,10 +7,11 @@ import {
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
 import { MapTransformState } from "../hooks/useMapTransform";
-import { usePanZoomGesture } from "../hooks/usePanZoomGesture";
-import { useEraseGesture } from "../hooks/useEraseGesture";
-import { useRectSelectGesture } from "../hooks/useRectSelectGesture";
-import { Point, InteractionMode } from "../types/common";
+import { usePanZoomGesture } from "../layers/interaction/gestures/usePanZoomGesture";
+import { useStrokeGesture } from "../layers/interaction/gestures/useStrokeGesture";
+import { useRectSelectGesture } from "../layers/interaction/gestures/useRectSelectGesture";
+import { InteractionMode } from "../layers/interaction";
+import { Point } from "../types/common";
 
 interface MapInteractionConnectorProps {
   transform: MapTransformState;
@@ -39,14 +40,12 @@ export const MapInteractionConnector = ({
     transform,
     minScale,
     maxScale,
-    onScaleUpdate,
     enabled: mode === InteractionMode.PAN,
   });
 
-  const eraseGesture = useEraseGesture({
+  const eraseGesture = useStrokeGesture({
     transform,
-    onDraw,
-    onTouch,
+    onStroke: onDraw ?? onTouch,
     enabled: mode === InteractionMode.DRAW,
   });
 
@@ -61,7 +60,7 @@ export const MapInteractionConnector = ({
   const rectSelectGesture = useRectSelectGesture({
     transform,
     rectState,
-    onRectSelect,
+    onSelect: onRectSelect,
     enabled: mode === InteractionMode.RECT,
   });
 
