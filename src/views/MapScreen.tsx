@@ -13,10 +13,11 @@ import FogShader from "../shaders/FogShader";
 import { useMapTransform } from "../hooks/useMapTransform";
 import { useFogOfWar } from "../hooks/useFogOfWar";
 import * as MapDataStorage from "../utils/MapDataStorage";
-import { InteractionMode, Point, Measure } from "../types/common";
+import { Point, Measure } from "../types/common";
 import { ViewerRole } from "../types/common";
 import {
   GridLayer,
+  InteractionMode,
   GridLayerKey,
   LayerOrchestrator,
   MapSpaceProvider,
