@@ -176,68 +176,6 @@ export function TokenBrushPanel({
   // Color we last emitted, so the sync effect below doesn't fight the picker.
   const lastEmittedRef = useRef<RgbColor | null>(null);
 
-  useEffect(() => {
-    if (lastEmittedRef.current && isSameRgb(lastEmittedRef.current, color)) {
-      return;
-    }
-    setHexText(rgbToHex(color));
-    const hsl = rgbToHsl(color);
-    if (hsl.s > MIN_CHROMA_SATURATION) setHue(hsl.h);
-    setLightness(clampLightness(hsl.l));
-  }, [color.r, color.g, color.b]);
-
-  useEffect(() => {
-    if (!imageUri) setUrlInput("");
-    else if (!imageUri.startsWith("data:")) setUrlInput(imageUri);
-  }, [imageUri]);
-
-  // Web: paste an image (or image URL) anywhere while the panel is open.
-  useEffect(() => {
-    if (Platform.OS !== "web") return;
-    const handlePaste = (e: ClipboardEvent) => {
-      const clipboard = e.clipboardData;
-      if (!clipboard) return;
-
-      // Prefer the <img src> of pasted HTML so animated GIFs stay animated.
-      const htmlSrc = clipboard
-        .getData("text/html")
-        ?.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1];
-      const gifSrc = htmlSrc && ImageStorage.normalizeTokenImageUri(htmlSrc);
-      if (gifSrc && /(\.gif(\?|#|$))|^data:image\/gif/i.test(gifSrc)) {
-        e.preventDefault();
-        ImageStorage.saveTokenImage(gifSrc).then(onImageChange);
-        return;
-      }
-
-      const file = Array.from(clipboard.items)
-        .find((item) => item.type.startsWith("image/"))
-        ?.getAsFile();
-      if (file) {
-        e.preventDefault();
-        const reader = new FileReader();
-        reader.onloadend = async () => {
-          if (typeof reader.result === "string") {
-            onImageChange(await ImageStorage.saveTokenImage(reader.result));
-          }
-        };
-        reader.readAsDataURL(file);
-        return;
-      }
-
-      const activeTag = (document.activeElement as HTMLElement | null)?.tagName;
-      if (activeTag === "INPUT" || activeTag === "TEXTAREA") return;
-      const text = ImageStorage.normalizeTokenImageUri(
-        clipboard.getData("text/plain") || "",
-      );
-      if (/^(https?:\/\/|data:image\/)/i.test(text)) {
-        e.preventDefault();
-        onImageChange(text);
-      }
-    };
-    window.addEventListener("paste", handlePaste);
-    return () => window.removeEventListener("paste", handlePaste);
-  }, [onImageChange]);
-
   const emitColor = (rgb: RgbColor) => {
     lastEmittedRef.current = rgb;
     setHexText(rgbToHex(rgb));
@@ -307,6 +245,68 @@ export function TokenBrushPanel({
     setUrlInput(value);
     onImageChange(ImageStorage.normalizeTokenImageUri(value) || undefined);
   };
+
+  useEffect(() => {
+    if (lastEmittedRef.current && isSameRgb(lastEmittedRef.current, color)) {
+      return;
+    }
+    setHexText(rgbToHex(color));
+    const hsl = rgbToHsl(color);
+    if (hsl.s > MIN_CHROMA_SATURATION) setHue(hsl.h);
+    setLightness(clampLightness(hsl.l));
+  }, [color.r, color.g, color.b]);
+
+  useEffect(() => {
+    if (!imageUri) setUrlInput("");
+    else if (!imageUri.startsWith("data:")) setUrlInput(imageUri);
+  }, [imageUri]);
+
+  // Web: paste an image (or image URL) anywhere while the panel is open.
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const handlePaste = (e: ClipboardEvent) => {
+      const clipboard = e.clipboardData;
+      if (!clipboard) return;
+
+      // Prefer the <img src> of pasted HTML so animated GIFs stay animated.
+      const htmlSrc = clipboard
+        .getData("text/html")
+        ?.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1];
+      const gifSrc = htmlSrc && ImageStorage.normalizeTokenImageUri(htmlSrc);
+      if (gifSrc && /(\.gif(\?|#|$))|^data:image\/gif/i.test(gifSrc)) {
+        e.preventDefault();
+        ImageStorage.saveTokenImage(gifSrc).then(onImageChange);
+        return;
+      }
+
+      const file = Array.from(clipboard.items)
+        .find((item) => item.type.startsWith("image/"))
+        ?.getAsFile();
+      if (file) {
+        e.preventDefault();
+        const reader = new FileReader();
+        reader.onloadend = async () => {
+          if (typeof reader.result === "string") {
+            onImageChange(await ImageStorage.saveTokenImage(reader.result));
+          }
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+
+      const activeTag = (document.activeElement as HTMLElement | null)?.tagName;
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA") return;
+      const text = ImageStorage.normalizeTokenImageUri(
+        clipboard.getData("text/plain") || "",
+      );
+      if (/^(https?:\/\/|data:image\/)/i.test(text)) {
+        e.preventDefault();
+        onImageChange(text);
+      }
+    };
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, [onImageChange]);
 
   const colorCss = toRgbString(color);
 

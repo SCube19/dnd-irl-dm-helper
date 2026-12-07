@@ -16,17 +16,31 @@ const GLARE_BLUR_FILTER = "blur(50px)";
 const GLARE_TRANSFORM = "rotate(117deg) skewX(242deg)";
 const GLARE_HEIGHT_PX = 50;
 
-const MapCard = ({
-  photoUri,
-  mapName,
-  onPress,
-  onDelete,
-}: {
+const styles = StyleSheet.create({
+  cover: {
+    width: "100%",
+    height: "100%",
+    position: "absolute",
+  },
+  glare: {
+    bottom: GLARE_BOTTOM_OFFSET,
+    filter: GLARE_BLUR_FILTER,
+    left: 0,
+    position: "absolute",
+    right: 0,
+    transform: GLARE_TRANSFORM,
+    height: GLARE_HEIGHT_PX,
+  },
+});
+
+interface MapCardProps {
   photoUri?: ImageSourcePropType;
   mapName?: string;
   onPress?: () => void;
   onDelete?: () => void;
-}) => {
+}
+
+const MapCard = ({ photoUri, mapName, onPress, onDelete }: MapCardProps) => {
   const [show, setShow] = useState(false);
 
   const handleDelete = (e: any) => {
@@ -84,22 +98,5 @@ const MapCard = ({
     </Pressable>
   );
 };
-
-const styles = StyleSheet.create({
-  cover: {
-    width: "100%",
-    height: "100%",
-    position: "absolute",
-  },
-  glare: {
-    bottom: GLARE_BOTTOM_OFFSET,
-    filter: GLARE_BLUR_FILTER,
-    left: 0,
-    position: "absolute",
-    right: 0,
-    transform: GLARE_TRANSFORM,
-    height: GLARE_HEIGHT_PX,
-  },
-});
 
 export default MapCard;

@@ -37,14 +37,6 @@ const SliderPrimary = ({
   const isPressed = useSharedValue(false);
   const lastEmittedValue = useSharedValue(value);
 
-  useEffect(() => {
-    const range = maximumValue - minimumValue;
-    if (range > 0) {
-      progress.value = (value - minimumValue) / range;
-      lastEmittedValue.value = value;
-    }
-  }, [value, minimumValue, maximumValue]);
-
   const onUpdateJS = useCallback(
     (newVal: number) => onValueChange?.(newVal),
     [onValueChange],
@@ -91,6 +83,14 @@ const SliderPrimary = ({
   const tap = Gesture.Tap().onBegin((e) => handleUpdate(e.x));
 
   const gesture = Gesture.Exclusive(pan, tap);
+
+  useEffect(() => {
+    const range = maximumValue - minimumValue;
+    if (range > 0) {
+      progress.value = (value - minimumValue) / range;
+      lastEmittedValue.value = value;
+    }
+  }, [value, minimumValue, maximumValue]);
 
   const thumbStyle = useAnimatedStyle(() => ({
     transform: [

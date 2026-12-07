@@ -29,12 +29,6 @@ function HomeScreen() {
     setMapStates(states);
   };
 
-  useFocusEffect(
-    useCallback(() => {
-      fetchData();
-    }, []),
-  );
-
   const handleUpload = async (imageUri: string, name: string) => {
     try {
       const saved = await ImageStorage.saveImage(imageUri);
@@ -63,6 +57,12 @@ function HomeScreen() {
   const navigateToMap = (uri: string) => {
     navigation.navigate(ROUTE_MAP, { map: uri });
   };
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, []),
+  );
 
   return (
     <SafeAreaView className="bg-base-200 h-full w-screen">
