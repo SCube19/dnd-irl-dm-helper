@@ -7,10 +7,17 @@ export enum InteractionMode {
   RECT = "rect",
   COVER = "cover",
   COVER_RECT = "cover_rect",
+  TOKEN_ADD = "token_add",
+  TOKEN_MOVE = "token_move",
+  TOKEN_REMOVE = "token_remove",
   GRID = "grid",
 }
 
 export type PointEventMapper = (dispatch: LayerDispatch, point: XY) => void;
+export type OptionalPointEventMapper = (
+  dispatch: LayerDispatch,
+  point?: XY,
+) => void;
 export type RectEventMapper = (
   dispatch: LayerDispatch,
   start: XY,
@@ -18,6 +25,12 @@ export type RectEventMapper = (
 ) => void;
 
 export type RectVariant = "reveal" | "cover";
+
+export interface DragBinding {
+  onStart: PointEventMapper;
+  onMove: PointEventMapper;
+  onEnd: OptionalPointEventMapper;
+}
 
 export interface RectSelectBinding {
   variant: RectVariant;
@@ -33,6 +46,7 @@ export interface ModeBinding {
   onTap?: PointEventMapper;
   onStroke?: PointEventMapper;
   rectSelect?: RectSelectBinding;
+  drag?: DragBinding;
 }
 
 export const RECT_VARIANT_STYLES: Record<
@@ -76,5 +90,18 @@ export const MODE_BINDINGS: Record<InteractionMode, ModeBinding> = {
       onSelect: (dispatch, start, end) =>
         dispatch("fogHideRect", { start, end }),
     },
+  },
+  [InteractionMode.TOKEN_ADD]: {
+    onTap: (dispatch, point) => dispatch("tokenPlace", { point }),
+  },
+  [InteractionMode.TOKEN_MOVE]: {
+    drag: {
+      onStart: (dispatch, point) => dispatch("tokenDragStart", { point }),
+      onMove: (dispatch, point) => dispatch("tokenDragMove", { point }),
+      onEnd: (dispatch, point) => dispatch("tokenDragEnd", { point }),
+    },
+  },
+  [InteractionMode.TOKEN_REMOVE]: {
+    onTap: (dispatch, point) => dispatch("tokenRemove", { point }),
   },
 };
