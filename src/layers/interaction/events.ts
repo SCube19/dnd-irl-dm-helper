@@ -2,6 +2,18 @@ import { createContext, useContext, useEffect } from "react";
 import type { XY } from "../../types/common";
 import { useLatest } from "../../hooks/useLatest";
 
+type AnyEventListener = (type: LayerEventType, payload: unknown) => void;
+
+function useLayerEventBus(): LayerEventBus {
+  const bus = useContext(LayerInteractionContext);
+  if (!bus) {
+    throw new Error(
+      "Layer interaction hooks must be used inside <LayerOrchestrator>.",
+    );
+  }
+  return bus;
+}
+
 export interface PointPayload {
   point: XY;
 }
@@ -52,12 +64,14 @@ export type LayerDispatch = <K extends LayerEventType>(
   ...args: LayerEventMap[K] extends void ? [] : [payload: LayerEventMap[K]]
 ) => void;
 
-type AnyEventListener = (type: LayerEventType, payload: unknown) => void;
-
 export interface LayerEventBus {
   dispatch: LayerDispatch;
   subscribe(listener: AnyEventListener): () => void;
 }
+
+export const LayerInteractionContext = createContext<LayerEventBus | null>(
+  null,
+);
 
 export function createLayerEventBus(): LayerEventBus {
   const listeners = new Set<AnyEventListener>();
@@ -75,20 +89,6 @@ export function createLayerEventBus(): LayerEventBus {
   };
 
   return { dispatch, subscribe };
-}
-
-export const LayerInteractionContext = createContext<LayerEventBus | null>(
-  null,
-);
-
-function useLayerEventBus(): LayerEventBus {
-  const bus = useContext(LayerInteractionContext);
-  if (!bus) {
-    throw new Error(
-      "Layer interaction hooks must be used inside <LayerOrchestrator>.",
-    );
-  }
-  return bus;
 }
 
 /**

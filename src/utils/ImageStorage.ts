@@ -14,14 +14,11 @@ const TOKEN_FILE_PREFIX = "tok_";
 const IMAGE_FILE_PREFIX = "img_";
 const DEFAULT_IMAGE_FILENAME = "image.jpg";
 
-export interface SavedImage {
-  id: string;
-  uri: string;
-}
-
 async function ensureDir(dir: string) {
   const info = await FileSystem.getInfoAsync(dir);
-  if (!info.exists) await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+  if (!info.exists) {
+    await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+  }
 }
 
 /** Web: fetches any URI (blob:, http:) into a base64 data URL. */
@@ -38,19 +35,6 @@ async function toDataUrl(uri: string): Promise<string> {
 
 const isAnimatedImageUri = (uri: string): boolean =>
   /^data:image\/(gif|webp)/i.test(uri) || /\.(gif|webp)(\?|#|$)/i.test(uri);
-
-/** Turns Giphy page links and Imgur .gifv links into direct .gif URLs. */
-export const normalizeTokenImageUri = (raw: string): string => {
-  const trimmed = raw.trim();
-  const giphyId = trimmed.match(
-    /^https?:\/\/(?:www\.)?giphy\.com\/gifs\/(?:.*-)?([a-zA-Z0-9]+)(?:[/?#].*)?$/i,
-  )?.[1];
-  if (giphyId) return `${GIPHY_MEDIA_BASE_URL}/${giphyId}/${GIPHY_FILENAME}`;
-  if (/^https?:\/\/i\.imgur\.com\/[^/?#]+\.gifv(\?|#|$)/i.test(trimmed)) {
-    return trimmed.replace(/\.gifv(\?|#|$)/i, ".gif$1");
-  }
-  return trimmed;
-};
 
 /** Web: shrinks still images to MAX_TOKEN_IMAGE_DIM (animated ones untouched). */
 const downscaleWebImage = (dataUrl: string): Promise<string> => {
@@ -74,6 +58,24 @@ const downscaleWebImage = (dataUrl: string): Promise<string> => {
     img.onerror = () => resolve(dataUrl);
     img.src = dataUrl;
   });
+};
+
+export interface SavedImage {
+  id: string;
+  uri: string;
+}
+
+/** Turns Giphy page links and Imgur .gifv links into direct .gif URLs. */
+export const normalizeTokenImageUri = (raw: string): string => {
+  const trimmed = raw.trim();
+  const giphyId = trimmed.match(
+    /^https?:\/\/(?:www\.)?giphy\.com\/gifs\/(?:.*-)?([a-zA-Z0-9]+)(?:[/?#].*)?$/i,
+  )?.[1];
+  if (giphyId) return `${GIPHY_MEDIA_BASE_URL}/${giphyId}/${GIPHY_FILENAME}`;
+  if (/^https?:\/\/i\.imgur\.com\/[^/?#]+\.gifv(\?|#|$)/i.test(trimmed)) {
+    return trimmed.replace(/\.gifv(\?|#|$)/i, ".gif$1");
+  }
+  return trimmed;
 };
 
 /** Copies a token image into app storage; returns the URI to store. */

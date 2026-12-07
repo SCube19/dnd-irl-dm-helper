@@ -5,16 +5,6 @@ import { set, get } from "idb-keyval";
 const MAP_DATA_FILE = FileSystem.documentDirectory + "map_data_v2.json";
 const WEB_STORAGE_KEY = "map_data_v2";
 
-export interface MapSessionData {
-  imageUri: string;
-  name?: string;
-  /** Legacy top-level grid spacing; new saves persist under `layers.grid`. */
-  gridSpacing?: number;
-  lastModified: number;
-  /** Saved state of each layer, keyed by layer id. */
-  layers: Record<string, unknown>;
-}
-
 type GlobalMapData = Record<string, MapSessionData>;
 
 async function readAll(): Promise<GlobalMapData> {
@@ -50,6 +40,16 @@ const createDefaultSession = (imageUri: string): MapSessionData => ({
   lastModified: Date.now(),
   layers: {},
 });
+
+export interface MapSessionData {
+  imageUri: string;
+  name?: string;
+  /** Legacy top-level grid spacing; new saves persist under `layers.grid`. */
+  gridSpacing?: number;
+  lastModified: number;
+  /** Saved state of each layer, keyed by layer id. */
+  layers: Record<string, unknown>;
+}
 
 export const getAllMapData = readAll;
 

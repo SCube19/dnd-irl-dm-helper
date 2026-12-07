@@ -3,6 +3,11 @@ import { useLatest } from "../../hooks/useLatest";
 import type { LayerKey, LayerStore } from "./store";
 import { useLayerServices } from "./OrchestratorContext";
 
+interface Entry {
+  key: LayerKey<unknown>;
+  handler: LayerPersistenceHandler<unknown, unknown>;
+}
+
 /**
  * Backend-agnostic storage contract for layers. Implement this to persist a
  * layer (or the whole map) to JSON, FileSystem, IndexedDB, a remote API, etc.
@@ -44,18 +49,14 @@ export function createRecordLayerStorage(
   onFlush?: (snapshot: SerializedLayers) => void | Promise<void>,
 ): LayerStorage {
   const data: SerializedLayers = { ...initial };
-  return {
-    load: (id) => data[id],
-    save: (id, value) => {
-      data[id] = value;
-    },
-    flush: () => onFlush?.({ ...data }),
-  };
-}
 
-interface Entry {
-  key: LayerKey<unknown>;
-  handler: LayerPersistenceHandler<unknown, unknown>;
+  const load = (id: string) => data[id];
+  const save = (id: string, value: unknown) => {
+    data[id] = value;
+  };
+  const flush = () => onFlush?.({ ...data });
+
+  return { load, save, flush };
 }
 
 /**
@@ -81,54 +82,54 @@ export function createLayerPersistence(
     }
   };
 
-  return {
-    register: (key, handler) => {
-      const entry = { key, handler } as Entry;
-      entries.set(key.id, entry);
-      if (!hydrated.has(key.id)) {
-        hydrated.add(key.id);
-        void hydrate(key.id, entry);
-      }
-      return () => {
-        if (entries.get(key.id) === entry) entries.delete(key.id);
-      };
-    },
-
-    saveAll: async () => {
-      const touched = new Set<LayerStorage>();
-      await Promise.all(
-        [...entries.entries()].map(async ([id, entry]) => {
-          try {
-            const storage = storageFor(entry);
-            const data = await entry.handler.serialize(store.get(entry.key));
-            await storage.save(id, data);
-            touched.add(storage);
-          } catch (err) {
-            console.error(`Failed to save layer "${id}":`, err);
-          }
-        }),
-      );
-      await Promise.all(
-        [...touched].map(async (storage) => {
-          try {
-            await storage.flush?.();
-          } catch (err) {
-            console.error("Failed to flush layer storage:", err);
-          }
-        }),
-      );
-    },
-
-    loadAll: async () => {
-      hydrated.clear();
-      await Promise.all(
-        [...entries.entries()].map(([id, entry]) => {
-          hydrated.add(id);
-          return hydrate(id, entry);
-        }),
-      );
-    },
+  const register: LayerPersistence["register"] = (key, handler) => {
+    const entry = { key, handler } as Entry;
+    entries.set(key.id, entry);
+    if (!hydrated.has(key.id)) {
+      hydrated.add(key.id);
+      void hydrate(key.id, entry);
+    }
+    return () => {
+      if (entries.get(key.id) === entry) entries.delete(key.id);
+    };
   };
+
+  const saveAll = async () => {
+    const touched = new Set<LayerStorage>();
+    await Promise.all(
+      [...entries.entries()].map(async ([id, entry]) => {
+        try {
+          const storage = storageFor(entry);
+          const data = await entry.handler.serialize(store.get(entry.key));
+          await storage.save(id, data);
+          touched.add(storage);
+        } catch (err) {
+          console.error(`Failed to save layer "${id}":`, err);
+        }
+      }),
+    );
+    await Promise.all(
+      [...touched].map(async (storage) => {
+        try {
+          await storage.flush?.();
+        } catch (err) {
+          console.error("Failed to flush layer storage:", err);
+        }
+      }),
+    );
+  };
+
+  const loadAll = async () => {
+    hydrated.clear();
+    await Promise.all(
+      [...entries.entries()].map(([id, entry]) => {
+        hydrated.add(id);
+        return hydrate(id, entry);
+      }),
+    );
+  };
+
+  return { register, saveAll, loadAll };
 }
 
 /** Registers a layer for save/load under its key's id. */

@@ -40,24 +40,6 @@ export function useMapTransform(
     });
   }, []);
 
-  useEffect(() => {
-    if (contentSize.width > 0 && contentSize.height > 0 && !hasCentered.current) {
-      translationX.value =
-        containerSize.width / 2 - (contentSize.width * scale.value) / 2;
-      translationY.value =
-        containerSize.height / 2 - (contentSize.height * scale.value) / 2;
-      hasCentered.current = true;
-    }
-  }, [
-    containerSize.width,
-    containerSize.height,
-    contentSize.width,
-    contentSize.height,
-    scale,
-    translationX,
-    translationY,
-  ]);
-
   const setTranslation = useCallback(
     (x: number, y: number) => {
       translationX.value = clamp(
@@ -114,6 +96,24 @@ export function useMapTransform(
       ),
     [scale, translationX, translationY],
   );
+
+  useEffect(() => {
+    if (contentSize.width > 0 && contentSize.height > 0 && !hasCentered.current) {
+      translationX.value =
+        containerSize.width / 2 - (contentSize.width * scale.value) / 2;
+      translationY.value =
+        containerSize.height / 2 - (contentSize.height * scale.value) / 2;
+      hasCentered.current = true;
+    }
+  }, [
+    containerSize.width,
+    containerSize.height,
+    contentSize.width,
+    contentSize.height,
+    scale,
+    translationX,
+    translationY,
+  ]);
 
   return {
     translationX,
