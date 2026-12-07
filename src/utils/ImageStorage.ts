@@ -6,6 +6,13 @@ const IMAGES_DIR = FileSystem.documentDirectory + "saved_images/";
 const TOKEN_IMAGES_DIR = FileSystem.documentDirectory + "token_images/";
 const WEB_STORAGE_PREFIX = "saved_image_";
 const MAX_TOKEN_IMAGE_DIM = 256;
+const GIPHY_MEDIA_BASE_URL = "https://media.giphy.com/media";
+const GIPHY_FILENAME = "giphy.gif";
+const DOWNSCALED_IMAGE_MIME = "image/png";
+const DEFAULT_TOKEN_FILENAME = "token";
+const TOKEN_FILE_PREFIX = "tok_";
+const IMAGE_FILE_PREFIX = "img_";
+const DEFAULT_IMAGE_FILENAME = "image.jpg";
 
 export interface SavedImage {
   id: string;
@@ -38,7 +45,7 @@ export const normalizeTokenImageUri = (raw: string): string => {
   const giphyId = trimmed.match(
     /^https?:\/\/(?:www\.)?giphy\.com\/gifs\/(?:.*-)?([a-zA-Z0-9]+)(?:[/?#].*)?$/i,
   )?.[1];
-  if (giphyId) return `https://media.giphy.com/media/${giphyId}/giphy.gif`;
+  if (giphyId) return `${GIPHY_MEDIA_BASE_URL}/${giphyId}/${GIPHY_FILENAME}`;
   if (/^https?:\/\/i\.imgur\.com\/[^/?#]+\.gifv(\?|#|$)/i.test(trimmed)) {
     return trimmed.replace(/\.gifv(\?|#|$)/i, ".gif$1");
   }
@@ -62,7 +69,7 @@ const downscaleWebImage = (dataUrl: string): Promise<string> => {
       ctx.canvas.width = Math.max(1, Math.round(w * scale));
       ctx.canvas.height = Math.max(1, Math.round(h * scale));
       ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
-      resolve(ctx.canvas.toDataURL("image/png"));
+      resolve(ctx.canvas.toDataURL(DOWNSCALED_IMAGE_MIME));
     };
     img.onerror = () => resolve(dataUrl);
     img.src = dataUrl;
@@ -77,12 +84,14 @@ export const saveTokenImage = async (uri: string): Promise<string> => {
       return await downscaleWebImage(await toDataUrl(normalized));
     }
     await ensureDir(TOKEN_IMAGES_DIR);
-    const name = (normalized.split("/").pop() || "").split(/[?#]/)[0] || "token";
+    const name =
+      (normalized.split("/").pop() || "").split(/[?#]/)[0] ||
+      DEFAULT_TOKEN_FILENAME;
     const fileName =
       isAnimatedImageUri(normalized) && !/\.(gif|webp)$/i.test(name)
         ? `${name}.gif`
         : name;
-    const newPath = `${TOKEN_IMAGES_DIR}tok_${Date.now()}_${fileName}`;
+    const newPath = `${TOKEN_IMAGES_DIR}${TOKEN_FILE_PREFIX}${Date.now()}_${fileName}`;
     await FileSystem.copyAsync({ from: normalized, to: newPath });
     return newPath;
   } catch (e) {
@@ -99,7 +108,7 @@ export const saveImage = async (uri: string): Promise<SavedImage> => {
     return { id: key, uri: dataUrl };
   }
   await ensureDir(IMAGES_DIR);
-  const filename = `img_${Date.now()}_${uri.split("/").pop() || "image.jpg"}`;
+  const filename = `${IMAGE_FILE_PREFIX}${Date.now()}_${uri.split("/").pop() || DEFAULT_IMAGE_FILENAME}`;
   const newPath = IMAGES_DIR + filename;
   await FileSystem.copyAsync({ from: uri, to: newPath });
   return { id: filename, uri: newPath };

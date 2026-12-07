@@ -9,6 +9,13 @@ import Animated, {
 } from "react-native-reanimated";
 import turbulence from "../../../assets/turbulence.svg";
 
+const SWITCH_WIDTH = 56;
+const SWITCH_THUMB_SIZE = 24;
+const SWITCH_PADDING = 4;
+const SWITCH_SPRING_CONFIG = { mass: 0.8, damping: 15, stiffness: 200 };
+const THUMB_STRETCH_MIDPOINT = 0.5;
+const THUMB_STRETCH_PX = 8;
+
 interface SwitchPrimaryProps {
   value: boolean;
   onValueChange: (value: boolean) => void;
@@ -22,16 +29,8 @@ const SwitchPrimary = ({
 }: SwitchPrimaryProps) => {
   const progress = useSharedValue(value ? 1 : 0);
 
-  const switchWidth = 56;
-  const thumbSize = 24;
-  const padding = 4;
-
   useEffect(() => {
-    progress.value = withSpring(value ? 1 : 0, {
-      mass: 0.8,
-      damping: 15,
-      stiffness: 200,
-    });
+    progress.value = withSpring(value ? 1 : 0, SWITCH_SPRING_CONFIG);
   }, [value]);
 
   const activeOpacityStyle = useAnimatedStyle(() => ({
@@ -44,14 +43,14 @@ const SwitchPrimary = ({
         translateX: interpolate(
           progress.value,
           [0, 1],
-          [padding, switchWidth - thumbSize - padding],
+          [SWITCH_PADDING, SWITCH_WIDTH - SWITCH_THUMB_SIZE - SWITCH_PADDING],
         ),
       },
     ],
     width: interpolate(
       progress.value,
-      [0, 0.5, 1],
-      [thumbSize, thumbSize + 8, thumbSize],
+      [0, THUMB_STRETCH_MIDPOINT, 1],
+      [SWITCH_THUMB_SIZE, SWITCH_THUMB_SIZE + THUMB_STRETCH_PX, SWITCH_THUMB_SIZE],
     ),
   }));
 

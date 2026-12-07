@@ -4,6 +4,9 @@ import * as ImagePicker from "expo-image-picker";
 import ButtonPrimary from "./buttons/ButtonPrimary";
 import ButtonSecondary from "./buttons/ButtonSecondary";
 
+const MAP_IMAGE_PICKER_QUALITY = 0.8;
+const PLACEHOLDER_TEXT_COLOR = "#9ca3af";
+
 interface ImageUploadPopupProps {
   isVisible: boolean;
   onClose: () => void;
@@ -39,7 +42,7 @@ const UploadPopup: React.FC<ImageUploadPopupProps> = ({
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,
-      quality: 0.8,
+      quality: MAP_IMAGE_PICKER_QUALITY,
     });
 
     if (!result.canceled) {
@@ -77,7 +80,7 @@ const UploadPopup: React.FC<ImageUploadPopupProps> = ({
             </Text>
             <TextInput
               placeholder="e.g. Goblin Ambush"
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor={PLACEHOLDER_TEXT_COLOR}
               value={name}
               onChangeText={setName}
               className={`bg-base-200 p-4 rounded-xl text-content-base border-2 ${
