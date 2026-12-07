@@ -1,9 +1,16 @@
 import React from "react";
 import { MapControlsOverlay } from "../../components/MapControlsOverlay";
+import { TokenBrushPanel } from "../../components/TokenBrushPanel";
 import { useLayerStore } from "../orchestrator";
 import { FogLayerKey, type FogLayerState } from "./FogLayer";
 import { GridLayerKey } from "./grid";
+import {
+  DEFAULT_TOKEN_RGB,
+  TokenLayerKey,
+  type TokenLayerState,
+} from "./token";
 import { InteractionMode } from "../interaction";
+import { parseRgbString, toRgbString } from "../../utils/color";
 
 interface UILayerProps {
   mapName: string;
@@ -23,9 +30,12 @@ export function UILayer({
 }: UILayerProps) {
   const [fog, setFog] = useLayerStore(FogLayerKey);
   const [grid, setGrid] = useLayerStore(GridLayerKey);
+  const [tokens, setTokens] = useLayerStore(TokenLayerKey);
 
   const updateFog = (patch: Partial<FogLayerState>) =>
     setFog((prev) => ({ ...prev, ...patch }));
+  const updateTokens = (patch: Partial<TokenLayerState>) =>
+    setTokens((prev) => ({ ...prev, ...patch }));
 
   return (
     <MapControlsOverlay
@@ -42,6 +52,16 @@ export function UILayer({
       setFogOfWarVisible={(visible) => updateFog({ visible })}
       viewerRole={fog.viewerRole}
       setViewerRole={(viewerRole) => updateFog({ viewerRole })}
+      tokenPanel={
+        <TokenBrushPanel
+          color={parseRgbString(tokens.activeColor, DEFAULT_TOKEN_RGB)}
+          onColorChange={(c) => updateTokens({ activeColor: toRgbString(c) })}
+          size={tokens.activeSize}
+          onSizeChange={(activeSize) => updateTokens({ activeSize })}
+          imageUri={tokens.activeImageUri}
+          onImageChange={(activeImageUri) => updateTokens({ activeImageUri })}
+        />
+      }
     />
   );
 }
