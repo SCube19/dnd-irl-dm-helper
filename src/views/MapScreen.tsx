@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   View,
   SafeAreaView,
@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import "../styles/global.css";
 import { useMapTransform } from "../hooks/useMapTransform";
+import { useLatest } from "../hooks/useLatest";
 import * as MapDataStorage from "../utils/MapDataStorage";
 import {
   InteractionMode,
@@ -20,6 +21,7 @@ import {
   UILayer,
   MapSpaceLayerView,
   LAYER_Z,
+  createRecordLayerStorage,
   type SerializedLayers,
 } from "../layers";
 
@@ -72,6 +74,7 @@ function MapScreen({ route }: MapScreenProps) {
     [windowWidth, windowHeight],
   );
   const mapTransform = useMapTransform(containerSize, imageSize, INITIAL_SCALE);
+  const metaRef = useLatest({ mapUri, mapName, currentDisplayUri });
 
   useEffect(() => {
     const loadInit = async () => {
@@ -101,17 +104,19 @@ function MapScreen({ route }: MapScreenProps) {
     loadInit();
   }, [mapUri]);
 
-  const handleSave = useCallback(
-    async (layersData: SerializedLayers) => {
-      if (!mapUri) return;
-      await MapDataStorage.saveMapData(mapUri, {
-        name: mapName,
-        imageUri: currentDisplayUri,
-        layers: layersData,
-      });
-      alert("Map state saved!");
-    },
-    [mapUri, mapName, currentDisplayUri],
+  const layerStorage = useMemo(
+    () =>
+      createRecordLayerStorage(initialLayersData, async (layers) => {
+        const meta = metaRef.current;
+        if (!meta.mapUri) return;
+        await MapDataStorage.saveMapData(meta.mapUri, {
+          name: meta.mapName,
+          imageUri: meta.currentDisplayUri,
+          layers,
+        });
+        alert("Map state saved!");
+      }),
+    [initialLayersData, metaRef],
   );
 
   if (isLoading || imageSize.width === 0) {
@@ -128,7 +133,7 @@ function MapScreen({ route }: MapScreenProps) {
         style={{ width: containerSize.width, height: containerSize.height }}
         className="bg-base-300"
       >
-        <LayerOrchestrator initialLayersData={initialLayersData}>
+        <LayerOrchestrator key={String(mapUri)} storage={layerStorage}>
           <OrchestratedInteractionConnector
             transform={mapTransform}
             imageSize={imageSize}
@@ -155,7 +160,6 @@ function MapScreen({ route }: MapScreenProps) {
             <UILayer
               mapName={mapName}
               onMapNameChange={setMapName}
-              onSave={handleSave}
               interactionMode={interactionMode}
               onInteractionModeChange={setInteractionMode}
             />

@@ -1,7 +1,7 @@
 import React from "react";
 import { MapControlsOverlay } from "../../components/MapControlsOverlay";
 import { TokenBrushPanel } from "../../components/TokenBrushPanel";
-import { useLayerStore, useSerializeLayers, type SerializedLayers } from "../orchestrator";
+import { useLayerPersistenceControls, useLayerStore } from "../orchestrator";
 import { FogLayerKey, type FogLayerState } from "./FogLayer";
 import { GridLayerKey } from "./grid";
 import {
@@ -15,7 +15,6 @@ import { parseRgbString, toRgbString } from "../../utils/color";
 interface UILayerProps {
   mapName: string;
   onMapNameChange: (name: string) => void;
-  onSave: (layers: SerializedLayers) => void | Promise<void>;
   interactionMode: InteractionMode;
   onInteractionModeChange: (mode: InteractionMode) => void;
 }
@@ -24,14 +23,13 @@ interface UILayerProps {
 export function UILayer({
   mapName,
   onMapNameChange,
-  onSave,
   interactionMode,
   onInteractionModeChange,
 }: UILayerProps) {
   const [fog, setFog] = useLayerStore(FogLayerKey);
   const [grid, setGrid] = useLayerStore(GridLayerKey);
   const [tokens, setTokens] = useLayerStore(TokenLayerKey);
-  const serializeLayers = useSerializeLayers();
+  const { saveAll } = useLayerPersistenceControls();
 
   const updateFog = (patch: Partial<FogLayerState>) =>
     setFog((prev) => ({ ...prev, ...patch }));
@@ -40,7 +38,7 @@ export function UILayer({
 
   return (
     <MapControlsOverlay
-      handleSave={() => onSave(serializeLayers())}
+      handleSave={saveAll}
       mapName={mapName}
       setMapName={onMapNameChange}
       interactionMode={interactionMode}

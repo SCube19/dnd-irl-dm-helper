@@ -1,7 +1,13 @@
+export { LayerOrchestrator } from "./LayerOrchestrator";
+export { defineLayerKey, useLayerStore } from "./store";
+export type { LayerKey, SetLayerState } from "./store";
 export {
-  LayerOrchestrator,
-  type LayerOrchestratorProps,
-  type LayerSlotProps,
-} from "./LayerOrchestrator";
-export * from "./store";
-export * from "./persistence";
+  createRecordLayerStorage,
+  useLayerPersistence,
+  useLayerPersistenceControls,
+} from "./persistence";
+export type {
+  LayerPersistenceHandler,
+  LayerStorage,
+  SerializedLayers,
+} from "./persistence";
