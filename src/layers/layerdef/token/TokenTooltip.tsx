@@ -7,6 +7,7 @@ import Animated, {
   useDerivedValue,
 } from "react-native-reanimated";
 import { TokenImage } from "../../../components/TokenImage";
+import { UI_COLORS } from "../../../constants/ui";
 import { MAP_MAX_SCALE, MAP_MIN_SCALE } from "../../viewport";
 import type { Token } from "./tokenTypes";
 
@@ -24,7 +25,6 @@ const TOOLTIP_BORDER_RADIUS = 18;
 const TOOLTIP_BG_COLOR = "rgba(15, 23, 42, 0.95)";
 const TOOLTIP_BORDER_WIDTH = 3;
 const TOOLTIP_PADDING = 6;
-const TOOLTIP_SHADOW_COLOR = "#000000";
 const TOOLTIP_SHADOW_OFFSET_Y = 8;
 const TOOLTIP_SHADOW_OPACITY = 0.55;
 const TOOLTIP_SHADOW_RADIUS = 14;
@@ -187,7 +187,7 @@ export function TokenTooltip({
           borderWidth: TOOLTIP_BORDER_WIDTH,
           borderColor: token.color,
           padding: TOOLTIP_PADDING,
-          shadowColor: TOOLTIP_SHADOW_COLOR,
+          shadowColor: UI_COLORS.BLACK,
           shadowOffset: { width: 0, height: TOOLTIP_SHADOW_OFFSET_Y },
           shadowOpacity: TOOLTIP_SHADOW_OPACITY,
           shadowRadius: TOOLTIP_SHADOW_RADIUS,

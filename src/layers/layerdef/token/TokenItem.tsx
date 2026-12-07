@@ -6,12 +6,11 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { TokenImage } from "../../../components/TokenImage";
+import { UI_COLORS } from "../../../constants/ui";
 import { SETTLE_SPRING, type TokenAnim } from "./tokenAnimation";
 import type { Token } from "./tokenTypes";
 
 const HIGHLIGHT_COLOR = "#38bdf8";
-const TOKEN_BORDER_WHITE = "#ffffff";
-const TOKEN_SHADOW_COLOR = "#000000";
 const LIFTED_Z_SCALE_THRESHOLD = 1.02;
 const TOKEN_Z_HELD = 100;
 const TOKEN_Z_HIGHLIGHTED = 20;
@@ -115,8 +114,8 @@ export const TokenItem = memo(function TokenItem({
             ? HIGHLIGHT_COLOR
             : imageUri
               ? token.color
-              : TOKEN_BORDER_WHITE,
-          shadowColor: TOKEN_SHADOW_COLOR,
+              : UI_COLORS.WHITE,
+          shadowColor: UI_COLORS.BLACK,
         },
         animatedStyle,
       ]}
@@ -130,7 +129,7 @@ export const TokenItem = memo(function TokenItem({
             borderRadius: diameter / 2,
             overflow: "hidden",
             borderWidth: Math.max(1, borderWidth * INNER_BORDER_WIDTH_RATIO),
-            borderColor: TOKEN_BORDER_WHITE,
+            borderColor: UI_COLORS.WHITE,
           }}
         >
           <TokenImage uri={imageUri} />

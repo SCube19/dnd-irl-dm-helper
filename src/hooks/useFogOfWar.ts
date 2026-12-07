@@ -8,11 +8,11 @@ import {
   BlendMode,
 } from "@shopify/react-native-skia";
 import type { Measure, XY } from "../types/common";
+import { RGB_CHANNEL_MAX } from "../utils/color";
 
 const MAX_ANIMATION_TIME_MS = 10000;
 const EPOCH_RESET_INTERVAL_MS = 3600 * 1000;
 const HIDE_COLOR = "#00000000";
-const RGB_CHANNEL_MAX = 255.0;
 const BYTE_MASK = 0xff;
 const RED_SHIFT_BITS = 16;
 const GREEN_SHIFT_BITS = 8;

@@ -16,6 +16,7 @@ import {
   type TokenSize,
 } from "../layers/layerdef/token/tokenTypes";
 import {
+  HUE_CIRCLE_DEG,
   RgbColor,
   hexToRgb,
   hslToRgb,
@@ -24,6 +25,7 @@ import {
   rgbToHsl,
   toRgbString,
 } from "../utils/color";
+import { UI_COLORS } from "../constants/ui";
 
 const PRESET_SWATCHES: RgbColor[] = [
   DEFAULT_TOKEN_RGB,
@@ -43,7 +45,6 @@ const DEFAULT_TOKEN_HEX = rgbToHex(DEFAULT_TOKEN_RGB);
 const SATURATION = 85;
 const MIN_LIGHTNESS = 18;
 const MAX_LIGHTNESS = 86;
-const HUE_CIRCLE_DEG = 360;
 const MAX_HUE_DEG = 359;
 const HUE_BAR_SEGMENTS = 36;
 const HUE_STEP_DEG = HUE_CIRCLE_DEG / HUE_BAR_SEGMENTS;
@@ -54,8 +55,6 @@ const SHADE_STEP_LIGHTNESS =
 const SPECTRUM_BAR_PADDING_Y = 4;
 const SPECTRUM_THUMB_MAX_LEFT_PCT = 96;
 const SPECTRUM_THUMB_BORDER_WIDTH = 2;
-const WHITE_BORDER_COLOR = "#ffffff";
-const PLACEHOLDER_TEXT_COLOR = "#9ca3af";
 const MIN_CHROMA_SATURATION = 8;
 const HEX_INPUT_MAX_LENGTH = 7;
 const HEX_DIGITS_LENGTH = 6;
@@ -140,7 +139,7 @@ function SpectrumBar({
           borderRadius: thumbSize / 2,
           backgroundColor: thumbColor,
           borderWidth: SPECTRUM_THUMB_BORDER_WIDTH,
-          borderColor: WHITE_BORDER_COLOR,
+          borderColor: UI_COLORS.WHITE,
         }}
       />
     </View>
@@ -317,7 +316,7 @@ export function TokenBrushPanel({
           <View
             style={{
               backgroundColor: colorCss,
-              borderColor: imageUri ? colorCss : WHITE_BORDER_COLOR,
+              borderColor: imageUri ? colorCss : UI_COLORS.WHITE,
             }}
             className="w-8 h-8 rounded-full border-2 shadow-sm overflow-hidden items-center justify-center"
           >
@@ -427,7 +426,7 @@ export function TokenBrushPanel({
           value={urlInput}
           onChangeText={handleUrlChange}
           placeholder="Or paste image URL..."
-          placeholderTextColor={PLACEHOLDER_TEXT_COLOR}
+          placeholderTextColor={UI_COLORS.PLACEHOLDER_TEXT}
           className="w-full h-7 px-2.5 bg-base-100 text-content-base rounded-lg text-xs border border-base-300"
         />
         <Text className="text-[11px] text-content-base/60">

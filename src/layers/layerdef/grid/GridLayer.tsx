@@ -5,13 +5,16 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
 } from "react-native-reanimated";
-import { useLayerStore } from "../../orchestrator";
+import { useLayerPersistence, useLayerStore } from "../../orchestrator";
 import { LAYER_Z, useMapSpace } from "../../viewport";
-import { GridLayerKey } from "./useGrid";
+import {
+  GridLayerKey,
+  MIN_GRID_SPACING,
+  type GridLayerState,
+} from "./useGrid";
 
 const CORE_COLOR = "rgba(250, 248, 240, 0.72)";
 const CASING_COLOR = "rgba(10, 12, 18, 0.4)";
-const MIN_GRID_SPACING = 1;
 const MIN_SAFE_SCALE = 0.0001;
 const MIN_GRID_RENDER_SCALE = 0.15;
 const MIN_CORE_STROKE_PX = 0.75;
@@ -33,8 +36,17 @@ const MIN_GRID_OPACITY = 0.1;
 export const GridLayer = memo(function GridLayer() {
   const { imageSize, scale, translationX, translationY, containerSize } =
     useMapSpace();
-  const [{ spacing }] = useLayerStore(GridLayerKey);
+  const [{ spacing }, setGridState] = useLayerStore(GridLayerKey);
   const gridSpacing = Math.max(MIN_GRID_SPACING, spacing);
+
+  useLayerPersistence(GridLayerKey, {
+    serialize: (state) => state,
+    deserialize: (data: Partial<GridLayerState> | undefined) => {
+      if (typeof data?.spacing === "number" && data.spacing > 0) {
+        setGridState({ spacing: data.spacing });
+      }
+    },
+  });
 
 
   const { width, height } = containerSize;

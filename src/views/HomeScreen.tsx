@@ -5,10 +5,10 @@ import UploadPopup from "../components/UploadPopup";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import * as ImageStorage from "../utils/ImageStorage";
 import * as MapDataStorage from "../utils/MapDataStorage";
+import { ROUTES } from "../constants/ui";
 
 const HEADER_IMAGE = require("../../assets/dndheader.png");
 const PLACEHOLDER_MAP = require("../../assets/placeholders/1.png");
-const ROUTE_MAP = "Map";
 const PLACEHOLDER_MAP_NAME = "Castle Entrance";
 const DEFAULT_MAP_NAME_PREFIX = "Map";
 
@@ -38,7 +38,7 @@ function HomeScreen() {
       });
       setUploadVisible(false);
       await fetchData();
-      navigation.navigate(ROUTE_MAP, { map: saved.id });
+      navigation.navigate(ROUTES.MAP, { map: saved.id });
     } catch (e) {
       console.error("Failed to save and upload image:", e);
     }
@@ -55,7 +55,7 @@ function HomeScreen() {
   };
 
   const navigateToMap = (uri: string) => {
-    navigation.navigate(ROUTE_MAP, { map: uri });
+    navigation.navigate(ROUTES.MAP, { map: uri });
   };
 
   useFocusEffect(
