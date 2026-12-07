@@ -3,6 +3,7 @@ import FogShader from "../../shaders/FogShader";
 import { useFogOfWar } from "../../hooks/useFogOfWar";
 import {
   defineLayerKey,
+  useLayerPersistence,
   useLayerStore,
 } from "../orchestrator";
 import { useLayerInteraction } from "../interaction";
@@ -18,6 +19,10 @@ const PLAYER_FOG_OPACITY = 1.0;
 
 type PaintFn = (coord: XY, dim: Measure) => void;
 type GridCell = { gridX: number; gridY: number };
+
+interface SerializedFog extends Partial<FogLayerState> {
+  texture?: string | null;
+}
 
 function brushRectFromCell(
   cell: GridCell,
@@ -60,11 +65,14 @@ export const FogLayerKey = defineLayerKey<FogLayerState>(FOG_LAYER_ID, {
 export function FogLayer() {
   const { imageSize, gridSpacing, gridWidth, gridHeight, pixelToGrid } =
     useGrid();
-  const [{ visible, viewerRole, eraseSize }] = useLayerStore(FogLayerKey);
+  const [{ visible, viewerRole, eraseSize }, setFogState] =
+    useLayerStore(FogLayerKey);
   const {
     revealTexture,
     handleReveal,
     handleHide,
+    serializeTexture,
+    deserializeTexture,
     getFogEpochNow,
   } = useFogOfWar(gridWidth, gridHeight);
 
@@ -83,6 +91,13 @@ export function FogLayer() {
     paint(coord, dim);
   };
 
+  useLayerPersistence<FogLayerState, SerializedFog>(FogLayerKey, {
+    serialize: (state) => ({ ...state, texture: serializeTexture() }),
+    deserialize: ({ texture, ...saved }) => {
+      if (texture) deserializeTexture(texture);
+      setFogState((prev) => ({ ...prev, ...saved }));
+    },
+  });
 
   useLayerInteraction({
     fogRevealPoint: ({ point }) => paintBrush(point, handleReveal),

@@ -5,9 +5,9 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
 } from "react-native-reanimated";
-import { useLayerStore } from "../../orchestrator";
+import { useLayerPersistence, useLayerStore } from "../../orchestrator";
 import { LAYER_Z, useMapSpace } from "../../viewport";
-import { GridLayerKey } from "./useGrid";
+import { GridLayerKey, type GridLayerState } from "./useGrid";
 
 const CORE_COLOR = "rgba(250, 248, 240, 0.72)";
 const CASING_COLOR = "rgba(10, 12, 18, 0.4)";
@@ -15,9 +15,17 @@ const CASING_COLOR = "rgba(10, 12, 18, 0.4)";
 export const GridLayer = memo(function GridLayer() {
   const { imageSize, scale, translationX, translationY, containerSize } =
     useMapSpace();
-  const [{ spacing }] = useLayerStore(GridLayerKey);
+  const [{ spacing }, setGridState] = useLayerStore(GridLayerKey);
   const gridSpacing = Math.max(1, spacing);
 
+  useLayerPersistence(GridLayerKey, {
+    serialize: (state) => state,
+    deserialize: (data: Partial<GridLayerState> | undefined) => {
+      if (typeof data?.spacing === "number" && data.spacing > 0) {
+        setGridState({ spacing: data.spacing });
+      }
+    },
+  });
 
   const { width, height } = containerSize;
 
