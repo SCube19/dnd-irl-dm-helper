@@ -20,7 +20,9 @@ export interface RectPayload {
 export interface LayerEventMap {
   mapInspect: PointPayload;
   fogRevealPoint: PointPayload;
+  fogHidePoint: PointPayload;
   fogRevealRect: RectPayload;
+  fogHideRect: RectPayload;
 }
 
 export type LayerEventType = keyof LayerEventMap;
