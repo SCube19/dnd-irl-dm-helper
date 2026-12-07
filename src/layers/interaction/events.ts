@@ -6,6 +6,10 @@ export interface PointPayload {
   point: XY;
 }
 
+export interface OptionalPointPayload {
+  point?: XY;
+}
+
 export interface RectPayload {
   start: XY;
   end: XY;
@@ -19,10 +23,17 @@ export interface RectPayload {
  */
 export interface LayerEventMap {
   mapInspect: PointPayload;
+  mapHover: PointPayload;
+  mapHoverLeave: void;
   fogRevealPoint: PointPayload;
   fogHidePoint: PointPayload;
   fogRevealRect: RectPayload;
   fogHideRect: RectPayload;
+  tokenPlace: PointPayload;
+  tokenRemove: PointPayload;
+  tokenDragStart: PointPayload;
+  tokenDragMove: PointPayload;
+  tokenDragEnd: OptionalPointPayload;
 }
 
 export type LayerEventType = keyof LayerEventMap;
@@ -82,7 +93,7 @@ function useLayerEventBus(): LayerEventBus {
 
 /**
  * Subscribes a layer to events with a handler map, e.g.
- * `useLayerInteraction({ fogRevealPoint: ({ point }) => ... })`.
+ * `useLayerInteraction({ tokenPlace: ({ point }) => ... })`.
  * Subscribes once on mount; handlers always see the latest render's state.
  */
 export function useLayerInteraction(handlers: LayerEventHandlers): void {

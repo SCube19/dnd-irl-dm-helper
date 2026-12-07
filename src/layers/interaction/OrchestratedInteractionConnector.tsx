@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Platform } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -16,7 +16,9 @@ import {
 import { usePanZoomGesture } from "./gestures/usePanZoomGesture";
 import { useStrokeGesture } from "./gestures/useStrokeGesture";
 import { useRectSelectGesture } from "./gestures/useRectSelectGesture";
+import { useDragGesture } from "./gestures/useDragGesture";
 import { useTapGesture } from "./gestures/useTapGesture";
+import { useHoverGesture } from "./gestures/useHoverGesture";
 
 interface OrchestratedInteractionConnectorProps {
   transform: MapTransformState;
@@ -41,6 +43,7 @@ export function OrchestratedInteractionConnector({
 }: OrchestratedInteractionConnectorProps) {
   const dispatch = useLayerDispatch();
   const binding = MODE_BINDINGS[mode];
+  const isDraggingRef = useRef(false);
 
   const rectState = {
     isActive: useSharedValue(false),
@@ -70,16 +73,33 @@ export function OrchestratedInteractionConnector({
     enabled: Boolean(binding.rectSelect),
   });
 
+  const dragGesture = useDragGesture({
+    transform,
+    isDraggingRef,
+    onStart: (point) => binding.drag?.onStart(dispatch, point),
+    onMove: (point) => binding.drag?.onMove(dispatch, point),
+    onEnd: (point) => binding.drag?.onEnd(dispatch, point),
+    enabled: Boolean(binding.drag),
+  });
+
   const tapGesture = useTapGesture({
     transform,
     onTap: (point) => binding.onTap?.(dispatch, point),
     enabled: Boolean(binding.onTap),
   });
 
+  useHoverGesture({
+    transform,
+    isDraggingRef,
+    onHover: (point) => dispatch("mapHover", { point }),
+    onHoverLeave: () => dispatch("mapHoverLeave"),
+  });
+
   const gestures = Gesture.Race(
     panZoomGesture,
     strokeGesture,
     rectSelectGesture,
+    dragGesture,
     tapGesture,
   );
 
