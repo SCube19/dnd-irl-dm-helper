@@ -7,14 +7,30 @@ import Animated, {
   useDerivedValue,
 } from "react-native-reanimated";
 import { TokenImage } from "../../../components/TokenImage";
+import { MAP_MAX_SCALE, MAP_MIN_SCALE } from "../../viewport";
 import type { Token } from "./tokenTypes";
 
 const TOOLTIP_BOX_SIZE = 168;
 const TOOLTIP_HALF = TOOLTIP_BOX_SIZE / 2;
 const ARROW_HALF_WIDTH = 9;
 const ARROW_HEIGHT = 10;
-const MIN_SCALE = 0.25;
-const MAX_SCALE = 5;
+const TOOLTIP_VERTICAL_CLEARANCE_PX = 16;
+const TOP_HUD_RESERVE_PX = 72;
+const TOOLTIP_EDGE_PADDING_PX = 10;
+const ARROW_CORNER_INSET_PX = 18;
+const TOOLTIP_TOKEN_GAP_PX = 12;
+const TOOLTIP_Z_INDEX = 999;
+const TOOLTIP_BORDER_RADIUS = 18;
+const TOOLTIP_BG_COLOR = "rgba(15, 23, 42, 0.95)";
+const TOOLTIP_BORDER_WIDTH = 3;
+const TOOLTIP_PADDING = 6;
+const TOOLTIP_SHADOW_COLOR = "#000000";
+const TOOLTIP_SHADOW_OFFSET_Y = 8;
+const TOOLTIP_SHADOW_OPACITY = 0.55;
+const TOOLTIP_SHADOW_RADIUS = 14;
+const TOOLTIP_ELEVATION = 14;
+const TOOLTIP_IMAGE_RADIUS = 12;
+const TOOLTIP_IMAGE_BG_COLOR = "rgba(30, 41, 59, 0.9)";
 
 function computeTooltipPlacement(
   centerX: number,
@@ -31,15 +47,17 @@ function computeTooltipPlacement(
   const screenRadius = radius * s;
   const screenX = tx + centerX * s;
   const screenY = ty + centerY * s;
-  const neededAbove = screenRadius + TOOLTIP_BOX_SIZE + 16;
+  const neededAbove =
+    screenRadius + TOOLTIP_BOX_SIZE + TOOLTIP_VERTICAL_CLEARANCE_PX;
 
   const hasViewport = containerWidth > 0 && containerHeight > 0;
   const hasRoomBelow = !hasViewport || containerHeight - screenY >= neededAbove;
-  const nearTopOfViewport = hasViewport && screenY - 72 < neededAbove;
+  const nearTopOfViewport =
+    hasViewport && screenY - TOP_HUD_RESERVE_PX < neededAbove;
   const nearTopOfMap = centerY * s < neededAbove;
   const placeBelow = (nearTopOfViewport || nearTopOfMap) && hasRoomBelow;
 
-  const minEdgeDist = TOOLTIP_HALF + 10;
+  const minEdgeDist = TOOLTIP_HALF + TOOLTIP_EDGE_PADDING_PX;
   const leftDist = hasViewport ? Math.min(centerX * s, screenX) : centerX * s;
   const rightMapDist =
     imageWidth > 0 ? (imageWidth - centerX) * s : minEdgeDist;
@@ -53,10 +71,12 @@ function computeTooltipPlacement(
   } else if (rightDist < minEdgeDist && leftDist > rightDist) {
     shiftX = -(minEdgeDist - rightDist);
   }
-  shiftX = clamp(shiftX, -(TOOLTIP_HALF - 18), TOOLTIP_HALF - 18);
+  const maxShiftX = TOOLTIP_HALF - ARROW_CORNER_INSET_PX;
+  shiftX = clamp(shiftX, -maxShiftX, maxShiftX);
 
   const verticalOffset =
-    (screenRadius + TOOLTIP_HALF + 12) * (placeBelow ? 1 : -1);
+    (screenRadius + TOOLTIP_HALF + TOOLTIP_TOKEN_GAP_PX) *
+    (placeBelow ? 1 : -1);
 
   return { s, placeBelow, shiftX, verticalOffset };
 }
@@ -92,7 +112,7 @@ export function TokenTooltip({
       centerX,
       centerY,
       radius,
-      clamp(scale.value, MIN_SCALE, MAX_SCALE),
+      clamp(scale.value, MAP_MIN_SCALE, MAP_MAX_SCALE),
       translationX.value,
       translationY.value,
       imageWidth,
@@ -141,7 +161,7 @@ export function TokenTooltip({
           top: centerY - TOOLTIP_HALF,
           width: TOOLTIP_BOX_SIZE,
           height: TOOLTIP_BOX_SIZE,
-          zIndex: 999,
+          zIndex: TOOLTIP_Z_INDEX,
         },
         boxStyle,
       ]}
@@ -162,24 +182,24 @@ export function TokenTooltip({
         style={{
           width: TOOLTIP_BOX_SIZE,
           height: TOOLTIP_BOX_SIZE,
-          borderRadius: 18,
-          backgroundColor: "rgba(15, 23, 42, 0.95)",
-          borderWidth: 3,
+          borderRadius: TOOLTIP_BORDER_RADIUS,
+          backgroundColor: TOOLTIP_BG_COLOR,
+          borderWidth: TOOLTIP_BORDER_WIDTH,
           borderColor: token.color,
-          padding: 6,
-          shadowColor: "#000000",
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.55,
-          shadowRadius: 14,
-          elevation: 14,
+          padding: TOOLTIP_PADDING,
+          shadowColor: TOOLTIP_SHADOW_COLOR,
+          shadowOffset: { width: 0, height: TOOLTIP_SHADOW_OFFSET_Y },
+          shadowOpacity: TOOLTIP_SHADOW_OPACITY,
+          shadowRadius: TOOLTIP_SHADOW_RADIUS,
+          elevation: TOOLTIP_ELEVATION,
         }}
       >
         <View
           style={{
             flex: 1,
-            borderRadius: 12,
+            borderRadius: TOOLTIP_IMAGE_RADIUS,
             overflow: "hidden",
-            backgroundColor: "rgba(30, 41, 59, 0.9)",
+            backgroundColor: TOOLTIP_IMAGE_BG_COLOR,
           }}
         >
           <TokenImage uri={token.imageUri} />

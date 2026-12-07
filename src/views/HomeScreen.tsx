@@ -6,8 +6,11 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import * as ImageStorage from "../utils/ImageStorage";
 import * as MapDataStorage from "../utils/MapDataStorage";
 
-const header = require("../../assets/dndheader.png");
-const placeholderMap = require("../../assets/placeholders/1.png");
+const HEADER_IMAGE = require("../../assets/dndheader.png");
+const PLACEHOLDER_MAP = require("../../assets/placeholders/1.png");
+const ROUTE_MAP = "Map";
+const PLACEHOLDER_MAP_NAME = "Castle Entrance";
+const DEFAULT_MAP_NAME_PREFIX = "Map";
 
 function HomeScreen() {
   const [uploadVisible, setUploadVisible] = useState<boolean>(false);
@@ -41,7 +44,7 @@ function HomeScreen() {
       });
       setUploadVisible(false);
       await fetchData();
-      navigation.navigate("Map", { map: saved.id });
+      navigation.navigate(ROUTE_MAP, { map: saved.id });
     } catch (e) {
       console.error("Failed to save and upload image:", e);
     }
@@ -58,14 +61,14 @@ function HomeScreen() {
   };
 
   const navigateToMap = (uri: string) => {
-    navigation.navigate("Map", { map: uri });
+    navigation.navigate(ROUTE_MAP, { map: uri });
   };
 
   return (
     <SafeAreaView className="bg-base-200 h-full w-screen">
       <ScrollView className="h-full w-screen px-5">
         <View className="flex items-center mt-8">
-          <Image resizeMode="contain" source={header} className="w-64 h-32" />
+          <Image resizeMode="contain" source={HEADER_IMAGE} className="w-64 h-32" />
         </View>
 
         <View className="mb-20">
@@ -83,18 +86,19 @@ function HomeScreen() {
 
             <View className="w-40 sm:w-48">
               <MapCard
-                photoUri={placeholderMap}
-                mapName="Castle Entrance"
-                onPress={() => navigateToMap(placeholderMap)}
+                photoUri={PLACEHOLDER_MAP}
+                mapName={PLACEHOLDER_MAP_NAME}
+                onPress={() => navigateToMap(PLACEHOLDER_MAP)}
               />
               <Text className="text-center mt-2 font-bold text-content-base">
-                Castle Entrance
+                {PLACEHOLDER_MAP_NAME}
               </Text>
             </View>
 
             {savedImages.map((savedImg, index) => {
               const session = mapStates[savedImg.id];
-              const mapName = session?.name || `Map ${index + 1}`;
+              const mapName =
+                session?.name || `${DEFAULT_MAP_NAME_PREFIX} ${index + 1}`;
               const displayUri = session?.imageUri || savedImg.uri;
 
               return (

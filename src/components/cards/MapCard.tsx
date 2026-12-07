@@ -10,6 +10,12 @@ import {
 
 import turbulence from "../../../assets/turbulence.svg";
 
+const DEFAULT_MAP_CARD_NAME = "Unnamed";
+const GLARE_BOTTOM_OFFSET = "90%";
+const GLARE_BLUR_FILTER = "blur(50px)";
+const GLARE_TRANSFORM = "rotate(117deg) skewX(242deg)";
+const GLARE_HEIGHT_PX = 50;
+
 const MapCard = ({
   photoUri,
   mapName,
@@ -41,7 +47,7 @@ const MapCard = ({
           <View className="transition-none absolute z-20 inset-0 transparent hover:bg-white/20 hover:backdrop-blur-sm">
             {show && (
               <Text className="flex h-full justify-center items-center color-base-100 font-extrabold sm:text-sm md:text-md lg:text-lg xl:text-xl text-center text-shadow-lg wrap-anywhere m-auto p-4">
-                {mapName || "Unnamed"}
+                {mapName || DEFAULT_MAP_CARD_NAME}
               </Text>
             )}
             {onDelete && (
@@ -86,13 +92,13 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
   glare: {
-    bottom: "90%",
-    filter: "blur(50px)",
+    bottom: GLARE_BOTTOM_OFFSET,
+    filter: GLARE_BLUR_FILTER,
     left: 0,
     position: "absolute",
     right: 0,
-    transform: "rotate(117deg) skewX(242deg)",
-    height: 50,
+    transform: GLARE_TRANSFORM,
+    height: GLARE_HEIGHT_PX,
   },
 });
 

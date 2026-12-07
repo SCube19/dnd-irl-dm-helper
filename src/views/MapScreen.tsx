@@ -20,17 +20,17 @@ import {
   TokenLayer,
   UILayer,
   MapSpaceLayerView,
+  MAP_INITIAL_SCALE,
+  MAP_MAX_SCALE,
+  MAP_MIN_SCALE,
+  HUD_Z,
   LAYER_Z,
   createRecordLayerStorage,
   type SerializedLayers,
 } from "../layers";
 
-const MAX_SCALE = 5;
-const MIN_SCALE = 0.25;
-const INITIAL_SCALE = 1;
 const MAX_RESOLUTION = 1024;
 const DEFAULT_MAP_NAME = "Unnamed Map";
-const UI_LAYER_ORDER = 10;
 
 interface MapScreenProps {
   route: any;
@@ -73,7 +73,11 @@ function MapScreen({ route }: MapScreenProps) {
     () => ({ width: windowWidth, height: windowHeight }),
     [windowWidth, windowHeight],
   );
-  const mapTransform = useMapTransform(containerSize, imageSize, INITIAL_SCALE);
+  const mapTransform = useMapTransform(
+    containerSize,
+    imageSize,
+    MAP_INITIAL_SCALE,
+  );
   const metaRef = useLatest({ mapUri, mapName, currentDisplayUri });
 
   useEffect(() => {
@@ -84,7 +88,8 @@ function MapScreen({ route }: MapScreenProps) {
       const displayUri = session.imageUri || mapUri;
       const originalSize = await getImageDimensions(displayUri);
       const maxDim = Math.max(originalSize.width, originalSize.height);
-      const downScale = maxDim > MAX_RESOLUTION ? maxDim / MAX_RESOLUTION : 1;
+      const downScale =
+        maxDim > MAX_RESOLUTION ? maxDim / MAX_RESOLUTION : 1;
 
       setImageSize({
         width: originalSize.width / downScale,
@@ -137,8 +142,8 @@ function MapScreen({ route }: MapScreenProps) {
           <OrchestratedInteractionConnector
             transform={mapTransform}
             imageSize={imageSize}
-            maxScale={MAX_SCALE}
-            minScale={MIN_SCALE}
+            maxScale={MAP_MAX_SCALE}
+            minScale={MAP_MIN_SCALE}
             mode={interactionMode}
           >
             <MapSpaceLayerView zIndex={LAYER_Z.MAP}>
@@ -156,7 +161,7 @@ function MapScreen({ route }: MapScreenProps) {
             <FogLayer />
           </OrchestratedInteractionConnector>
 
-          <LayerOrchestrator.Layer order={UI_LAYER_ORDER} passThrough>
+          <LayerOrchestrator.Layer order={HUD_Z.CONTROLS} passThrough>
             <UILayer
               mapName={mapName}
               onMapNameChange={setMapName}

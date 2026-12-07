@@ -11,6 +11,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as ImageStorage from "../utils/ImageStorage";
 import { TokenImage } from "./TokenImage";
 import {
+  DEFAULT_TOKEN_RGB,
   TOKEN_SIZES,
   type TokenSize,
 } from "../layers/layerdef/token/tokenTypes";
@@ -25,7 +26,7 @@ import {
 } from "../utils/color";
 
 const PRESET_SWATCHES: RgbColor[] = [
-  { r: 239, g: 68, b: 68 },
+  DEFAULT_TOKEN_RGB,
   { r: 249, g: 115, b: 22 },
   { r: 234, g: 179, b: 8 },
   { r: 34, g: 197, b: 94 },
@@ -38,14 +39,38 @@ const PRESET_SWATCHES: RgbColor[] = [
   { r: 30, g: 41, b: 59 },
 ];
 
+const DEFAULT_TOKEN_HEX = rgbToHex(DEFAULT_TOKEN_RGB);
 const SATURATION = 85;
 const MIN_LIGHTNESS = 18;
 const MAX_LIGHTNESS = 86;
+const HUE_CIRCLE_DEG = 360;
+const MAX_HUE_DEG = 359;
+const HUE_BAR_SEGMENTS = 36;
+const HUE_STEP_DEG = HUE_CIRCLE_DEG / HUE_BAR_SEGMENTS;
+const HUE_PREVIEW_LIGHTNESS = 52;
+const SHADE_BAR_SEGMENTS = 18;
+const SHADE_STEP_LIGHTNESS =
+  (MAX_LIGHTNESS - MIN_LIGHTNESS) / SHADE_BAR_SEGMENTS;
+const SPECTRUM_BAR_PADDING_Y = 4;
+const SPECTRUM_THUMB_MAX_LEFT_PCT = 96;
+const SPECTRUM_THUMB_BORDER_WIDTH = 2;
+const WHITE_BORDER_COLOR = "#ffffff";
+const PLACEHOLDER_TEXT_COLOR = "#9ca3af";
+const MIN_CHROMA_SATURATION = 8;
+const HEX_INPUT_MAX_LENGTH = 7;
+const HEX_DIGITS_LENGTH = 6;
+const SELECTED_SWATCH_SCALE = 1.15;
+const HUE_THUMB_SIZE = 12;
+const SHADE_THUMB_SIZE = 10;
+
 const HUE_COLORS = Array.from(
-  { length: 36 },
-  (_, i) => `hsl(${i * 10}, ${SATURATION}%, 52%)`,
+  { length: HUE_BAR_SEGMENTS },
+  (_, i) => `hsl(${i * HUE_STEP_DEG}, ${SATURATION}%, ${HUE_PREVIEW_LIGHTNESS}%)`,
 );
-const SHADE_STEPS = Array.from({ length: 18 }, (_, i) => 18 + i * 3.8);
+const SHADE_STEPS = Array.from(
+  { length: SHADE_BAR_SEGMENTS },
+  (_, i) => MIN_LIGHTNESS + i * SHADE_STEP_LIGHTNESS,
+);
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const clampLightness = (l: number) =>
@@ -96,7 +121,7 @@ function SpectrumBar({
       onMoveShouldSetResponder={() => true}
       onResponderGrant={pick}
       onResponderMove={pick}
-      style={{ height: thumbSize + 4 }}
+      style={{ height: thumbSize + SPECTRUM_BAR_PADDING_Y }}
       className="w-full rounded-full overflow-hidden flex-row border border-black/20 relative justify-center"
     >
       <View pointerEvents="none" className="flex-row w-full h-full">
@@ -108,14 +133,14 @@ function SpectrumBar({
         pointerEvents="none"
         style={{
           position: "absolute",
-          left: `${Math.min(96, Math.max(0, position * 96))}%`,
+          left: `${Math.min(SPECTRUM_THUMB_MAX_LEFT_PCT, Math.max(0, position * SPECTRUM_THUMB_MAX_LEFT_PCT))}%`,
           top: 1,
           width: thumbSize,
           height: thumbSize,
           borderRadius: thumbSize / 2,
           backgroundColor: thumbColor,
-          borderWidth: 2,
-          borderColor: "#ffffff",
+          borderWidth: SPECTRUM_THUMB_BORDER_WIDTH,
+          borderColor: WHITE_BORDER_COLOR,
         }}
       />
     </View>
@@ -157,7 +182,7 @@ export function TokenBrushPanel({
     }
     setHexText(rgbToHex(color));
     const hsl = rgbToHsl(color);
-    if (hsl.s > 8) setHue(hsl.h);
+    if (hsl.s > MIN_CHROMA_SATURATION) setHue(hsl.h);
     setLightness(clampLightness(hsl.l));
   }, [color.r, color.g, color.b]);
 
@@ -220,7 +245,7 @@ export function TokenBrushPanel({
   };
 
   const pickHue = (ratio: number) => {
-    const h = Math.round(ratio * 359);
+    const h = Math.round(ratio * MAX_HUE_DEG);
     setHue(h);
     emitColor(hslToRgb(h, SATURATION, lightness));
   };
@@ -234,15 +259,19 @@ export function TokenBrushPanel({
   const applyHex = (rgb: RgbColor) => {
     lastEmittedRef.current = rgb;
     const hsl = rgbToHsl(rgb);
-    if (hsl.s > 8) setHue(hsl.h);
+    if (hsl.s > MIN_CHROMA_SATURATION) setHue(hsl.h);
     setLightness(clampLightness(hsl.l));
     onColorChange(rgb);
   };
 
   const handleHexChange = (text: string) => {
-    const filtered = text.replace(/[^#0-9a-fA-F]/g, "").slice(0, 7);
+    const filtered = text
+      .replace(/[^#0-9a-fA-F]/g, "")
+      .slice(0, HEX_INPUT_MAX_LENGTH);
     setHexText(filtered);
-    const parsed = filtered.replace(/^#/, "").length === 6 && hexToRgb(filtered);
+    const parsed =
+      filtered.replace(/^#/, "").length === HEX_DIGITS_LENGTH &&
+      hexToRgb(filtered);
     if (parsed) applyHex(parsed);
   };
 
@@ -288,7 +317,7 @@ export function TokenBrushPanel({
           <View
             style={{
               backgroundColor: colorCss,
-              borderColor: imageUri ? colorCss : "#ffffff",
+              borderColor: imageUri ? colorCss : WHITE_BORDER_COLOR,
             }}
             className="w-8 h-8 rounded-full border-2 shadow-sm overflow-hidden items-center justify-center"
           >
@@ -302,8 +331,8 @@ export function TokenBrushPanel({
           value={hexText}
           onChangeText={handleHexChange}
           onBlur={handleHexBlur}
-          placeholder="#EF4444"
-          maxLength={7}
+          placeholder={DEFAULT_TOKEN_HEX}
+          maxLength={HEX_INPUT_MAX_LENGTH}
           className="w-20 h-7 bg-base-100 text-content-base text-center rounded-lg text-xs font-mono font-bold border border-base-300"
         />
       </View>
@@ -320,7 +349,7 @@ export function TokenBrushPanel({
               }}
               style={{
                 backgroundColor: toRgbString(swatch),
-                transform: [{ scale: selected ? 1.15 : 1 }],
+                transform: [{ scale: selected ? SELECTED_SWATCH_SCALE : 1 }],
               }}
               className={`w-6 h-6 rounded-full ${
                 selected
@@ -335,16 +364,16 @@ export function TokenBrushPanel({
       <View className="gap-1.5">
         <SpectrumBar
           colors={HUE_COLORS}
-          position={hue / 360}
-          thumbColor={`hsl(${hue}, ${SATURATION}%, 52%)`}
-          thumbSize={12}
+          position={hue / HUE_CIRCLE_DEG}
+          thumbColor={`hsl(${hue}, ${SATURATION}%, ${HUE_PREVIEW_LIGHTNESS}%)`}
+          thumbSize={HUE_THUMB_SIZE}
           onPick={pickHue}
         />
         <SpectrumBar
           colors={SHADE_STEPS.map((l) => `hsl(${hue}, ${SATURATION}%, ${l}%)`)}
           position={(lightness - MIN_LIGHTNESS) / (MAX_LIGHTNESS - MIN_LIGHTNESS)}
           thumbColor={colorCss}
-          thumbSize={10}
+          thumbSize={SHADE_THUMB_SIZE}
           onPick={pickShade}
         />
       </View>
@@ -398,7 +427,7 @@ export function TokenBrushPanel({
           value={urlInput}
           onChangeText={handleUrlChange}
           placeholder="Or paste image URL..."
-          placeholderTextColor="#9ca3af"
+          placeholderTextColor={PLACEHOLDER_TEXT_COLOR}
           className="w-full h-7 px-2.5 bg-base-100 text-content-base rounded-lg text-xs border border-base-300"
         />
         <Text className="text-[11px] text-content-base/60">

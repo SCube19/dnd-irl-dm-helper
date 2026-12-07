@@ -2,6 +2,8 @@ import { Gesture } from "react-native-gesture-handler";
 import { MapTransformState } from "../../../hooks/useMapTransform";
 import type { XY } from "../../../types/common";
 
+const STROKE_TAP_MAX_DURATION_MS = 250;
+
 interface StrokeGestureProps {
   transform: MapTransformState;
   onStroke?: (point: XY) => void;
@@ -25,7 +27,7 @@ export function useStrokeGesture({
 
   const tapGesture = Gesture.Tap()
     .enabled(enabled)
-    .maxDuration(250)
+    .maxDuration(STROKE_TAP_MAX_DURATION_MS)
     .onStart((e) => onStroke?.(getContentPoint(e)))
     .runOnJS(true);
 

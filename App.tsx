@@ -5,19 +5,24 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import MapScreen from "./src/views/MapScreen";
 import HomeScreen from "./src/views/HomeScreen";
 
+const ROUTE_TITLES = {
+  HOME: "Home",
+  MAP: "Map Screen",
+} as const;
+
 const rootStack = createNativeStackNavigator({
   screens: {
     Home: {
       screen: HomeScreen,
       options: {
-        title: "Home",
+        title: ROUTE_TITLES.HOME,
         headerShown: false,
       },
     },
     Map: {
       screen: MapScreen,
       options: {
-        title: "Map Screen",
+        title: ROUTE_TITLES.MAP,
       },
     },
   },
