@@ -1,7 +1,10 @@
 import React from "react";
 import FogShader from "../../shaders/FogShader";
 import { useFogOfWar } from "../../hooks/useFogOfWar";
-import { defineLayerKey, useLayerStore } from "../orchestrator";
+import {
+  defineLayerKey,
+  useLayerStore,
+} from "../orchestrator";
 import { useLayerInteraction } from "../interaction";
 import { LAYER_Z, MapSpaceLayerView } from "../viewport";
 import { useGrid } from "./grid";
@@ -13,6 +16,7 @@ const DEFAULT_ERASE_SIZE = 1;
 const DM_FOG_OPACITY = 0.35;
 const PLAYER_FOG_OPACITY = 1.0;
 
+type PaintFn = (coord: XY, dim: Measure) => void;
 type GridCell = { gridX: number; gridY: number };
 
 function brushRectFromCell(
@@ -57,29 +61,34 @@ export function FogLayer() {
   const { imageSize, gridSpacing, gridWidth, gridHeight, pixelToGrid } =
     useGrid();
   const [{ visible, viewerRole, eraseSize }] = useLayerStore(FogLayerKey);
-  const { revealTexture, handleReveal, getFogEpochNow } = useFogOfWar(
-    gridWidth,
-    gridHeight,
-  );
+  const {
+    revealTexture,
+    handleReveal,
+    handleHide,
+    getFogEpochNow,
+  } = useFogOfWar(gridWidth, gridHeight);
 
-  const revealBrush = (point: XY) => {
+  const paintBrush = (point: XY, paint: PaintFn) => {
     if (!visible) return;
     const { coord, dim } = brushRectFromCell(pixelToGrid(point), eraseSize);
-    handleReveal(coord, dim);
+    paint(coord, dim);
   };
 
-  const revealRect = (start: XY, end: XY) => {
+  const paintRect = (start: XY, end: XY, paint: PaintFn) => {
     if (!visible) return;
     const { coord, dim } = gridRectFromCells(
       pixelToGrid(start),
       pixelToGrid(end),
     );
-    handleReveal(coord, dim);
+    paint(coord, dim);
   };
 
+
   useLayerInteraction({
-    fogRevealPoint: ({ point }) => revealBrush(point),
-    fogRevealRect: ({ start, end }) => revealRect(start, end),
+    fogRevealPoint: ({ point }) => paintBrush(point, handleReveal),
+    fogHidePoint: ({ point }) => paintBrush(point, handleHide),
+    fogRevealRect: ({ start, end }) => paintRect(start, end, handleReveal),
+    fogHideRect: ({ start, end }) => paintRect(start, end, handleHide),
   });
 
   if (!visible || !revealTexture || imageSize.width === 0) return null;
