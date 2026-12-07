@@ -5,47 +5,72 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
 } from "react-native-reanimated";
-import { useLayerPersistence, useLayerStore } from "../../orchestrator";
+import { useLayerStore } from "../../orchestrator";
 import { LAYER_Z, useMapSpace } from "../../viewport";
-import { GridLayerKey, type GridLayerState } from "./useGrid";
+import { GridLayerKey } from "./useGrid";
 
 const CORE_COLOR = "rgba(250, 248, 240, 0.72)";
 const CASING_COLOR = "rgba(10, 12, 18, 0.4)";
+const MIN_GRID_SPACING = 1;
+const MIN_SAFE_SCALE = 0.0001;
+const MIN_GRID_RENDER_SCALE = 0.15;
+const MIN_CORE_STROKE_PX = 0.75;
+const MAX_CORE_STROKE_PX = 1.15;
+const STROKE_GROWTH_START_SCALE = 0.5;
+const STROKE_GROWTH_SLOPE = 0.16;
+const MAX_STROKE_GRID_RATIO = 0.1;
+const CASING_WIDTH_MULTIPLIER = 2;
+const ZOOM_FADE_START_SCALE = 0.2;
+const ZOOM_FADE_SCALE_RANGE = 2.2;
+const MIN_ZOOM_OPACITY = 0.16;
+const MAX_ZOOM_OPACITY = 0.62;
+const MIN_SCREEN_SPACING_PX = 4;
+const SPACING_FADE_RANGE_PX = 24;
+const MIN_SPACING_OPACITY = 0.2;
+const MAX_SPACING_OPACITY = 1;
+const MIN_GRID_OPACITY = 0.1;
 
 export const GridLayer = memo(function GridLayer() {
   const { imageSize, scale, translationX, translationY, containerSize } =
     useMapSpace();
-  const [{ spacing }, setGridState] = useLayerStore(GridLayerKey);
-  const gridSpacing = Math.max(1, spacing);
+  const [{ spacing }] = useLayerStore(GridLayerKey);
+  const gridSpacing = Math.max(MIN_GRID_SPACING, spacing);
 
-  useLayerPersistence(GridLayerKey, {
-    serialize: (state) => state,
-    deserialize: (data: Partial<GridLayerState> | undefined) => {
-      if (typeof data?.spacing === "number" && data.spacing > 0) {
-        setGridState({ spacing: data.spacing });
-      }
-    },
-  });
 
   const { width, height } = containerSize;
 
   const coreWidth = useDerivedValue(() => {
-    const s = Math.max(0.15, scale.value);
-    const screenPx = clamp(0.75 + (s - 0.5) * 0.16, 0.75, 1.15);
-    return Math.min(screenPx / s, gridSpacing * 0.1);
+    const s = Math.max(MIN_GRID_RENDER_SCALE, scale.value);
+    const screenPx = clamp(
+      MIN_CORE_STROKE_PX + (s - STROKE_GROWTH_START_SCALE) * STROKE_GROWTH_SLOPE,
+      MIN_CORE_STROKE_PX,
+      MAX_CORE_STROKE_PX,
+    );
+    return Math.min(screenPx / s, gridSpacing * MAX_STROKE_GRID_RATIO);
   }, [scale, gridSpacing]);
 
-  const casingWidth = useDerivedValue(() => coreWidth.value * 2, [coreWidth]);
+  const casingWidth = useDerivedValue(
+    () => coreWidth.value * CASING_WIDTH_MULTIPLIER,
+    [coreWidth],
+  );
 
   const gridOpacity = useDerivedValue(() => {
-    const s = Math.max(0.15, scale.value);
-    const zoomFactor = clamp((s - 0.2) / 2.2, 0.16, 0.62);
-    const spacingFactor = clamp((gridSpacing * s - 4) / 24, 0.2, 1.0);
-    return Math.max(0.1, zoomFactor * spacingFactor);
+    const s = Math.max(MIN_GRID_RENDER_SCALE, scale.value);
+    const zoomFactor = clamp(
+      (s - ZOOM_FADE_START_SCALE) / ZOOM_FADE_SCALE_RANGE,
+      MIN_ZOOM_OPACITY,
+      MAX_ZOOM_OPACITY,
+    );
+    const spacingFactor = clamp(
+      (gridSpacing * s - MIN_SCREEN_SPACING_PX) / SPACING_FADE_RANGE_PX,
+      MIN_SPACING_OPACITY,
+      MAX_SPACING_OPACITY,
+    );
+    return Math.max(MIN_GRID_OPACITY, zoomFactor * spacingFactor);
   }, [scale, gridSpacing]);
 
   const viewportStyle = useAnimatedStyle(() => {
-    const s = Math.max(0.0001, scale.value);
+    const s = Math.max(MIN_SAFE_SCALE, scale.value);
     return {
       position: "absolute" as const,
       zIndex: LAYER_Z.GRID,
@@ -64,7 +89,7 @@ export const GridLayer = memo(function GridLayer() {
     () => [
       { translateX: translationX.value },
       { translateY: translationY.value },
-      { scale: Math.max(0.0001, scale.value) },
+      { scale: Math.max(MIN_SAFE_SCALE, scale.value) },
     ],
     [translationX, translationY, scale],
   );

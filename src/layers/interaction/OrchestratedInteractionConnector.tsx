@@ -6,7 +6,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { MapTransformState } from "../../hooks/useMapTransform";
-import { MapSpaceProvider } from "../viewport";
+import { LAYER_Z, MapSpaceProvider } from "../viewport";
 import { useLayerDispatch } from "./events";
 import {
   InteractionMode,
@@ -19,6 +19,8 @@ import { useRectSelectGesture } from "./gestures/useRectSelectGesture";
 import { useDragGesture } from "./gestures/useDragGesture";
 import { useTapGesture } from "./gestures/useTapGesture";
 import { useHoverGesture } from "./gestures/useHoverGesture";
+
+const RECT_SELECT_BORDER_WIDTH = 2;
 
 interface OrchestratedInteractionConnectorProps {
   transform: MapTransformState;
@@ -137,10 +139,10 @@ export function OrchestratedInteractionConnector({
     top: Math.min(rectState.startY.value, rectState.currentY.value),
     width: Math.abs(rectState.currentX.value - rectState.startX.value),
     height: Math.abs(rectState.currentY.value - rectState.startY.value),
-    borderWidth: 2,
+    borderWidth: RECT_SELECT_BORDER_WIDTH,
     borderColor: rectColors.borderColor,
     backgroundColor: rectColors.backgroundColor,
-    zIndex: 1000,
+    zIndex: LAYER_Z.SELECTION_RECT,
   }));
 
   return (

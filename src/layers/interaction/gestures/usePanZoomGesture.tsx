@@ -4,6 +4,14 @@ import { Gesture } from "react-native-gesture-handler";
 import { clamp, useSharedValue } from "react-native-reanimated";
 import { MapTransformState } from "../../../hooks/useMapTransform";
 
+const DEFAULT_MIN_SCALE = 0.5;
+const DEFAULT_MAX_SCALE = 3;
+const PAN_MIN_DISTANCE_PX = 5;
+const CURSOR_GRABBING = "grabbing";
+const CURSOR_ZOOM = "crosshair";
+const WHEEL_CURSOR_RESET_MS = 200;
+const WHEEL_ZOOM_FACTOR = 1.2;
+
 interface PanZoomGestureProps {
   transform: MapTransformState;
   minScale?: number;
@@ -13,8 +21,8 @@ interface PanZoomGestureProps {
 
 export function usePanZoomGesture({
   transform,
-  minScale = 0.5,
-  maxScale = 3,
+  minScale = DEFAULT_MIN_SCALE,
+  maxScale = DEFAULT_MAX_SCALE,
   enabled,
 }: PanZoomGestureProps) {
   const {
@@ -32,8 +40,8 @@ export function usePanZoomGesture({
 
   const panGesture = Gesture.Pan()
     .enabled(enabled)
-    .minDistance(5)
-    .onBegin(() => setCursor("grabbing"))
+    .minDistance(PAN_MIN_DISTANCE_PX)
+    .onBegin(() => setCursor(CURSOR_GRABBING))
     .onStart(() => {
       startX.value = translationX.value;
       startY.value = translationY.value;
@@ -58,10 +66,12 @@ export function usePanZoomGesture({
     if (Platform.OS !== "web" || !enabled) return;
 
     const handleWheel = (e: WheelEvent) => {
-      setCursor("crosshair", 200);
+      setCursor(CURSOR_ZOOM, WHEEL_CURSOR_RESET_MS);
       const container = getContainerPoint({ x: e.clientX, y: e.clientY });
       const prev = scale.value;
-      const next = clamp(prev * (e.deltaY < 0 ? 1.2 : 1 / 1.2), minScale, maxScale);
+      const zoomMultiplier =
+        e.deltaY < 0 ? WHEEL_ZOOM_FACTOR : 1 / WHEEL_ZOOM_FACTOR;
+      const next = clamp(prev * zoomMultiplier, minScale, maxScale);
       const contentX = (container.x - translationX.value) / prev;
       const contentY = (container.y - translationY.value) / prev;
       scale.value = next;
