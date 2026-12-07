@@ -18,10 +18,13 @@ const MODE_BUTTONS: [InteractionMode, string][] = [
   [InteractionMode.PAN, "Pan"],
   [InteractionMode.DRAW, "Erase"],
   [InteractionMode.RECT, "Rect"],
+  [InteractionMode.COVER, "Cover"],
+  [InteractionMode.COVER_RECT, "Cover Rect"],
   [InteractionMode.GRID, "Grid"],
 ];
 
 const MODE_HINTS: Partial<Record<InteractionMode, string>> = {
+  [InteractionMode.COVER_RECT]: "Drag a rectangle to cover with fog",
   [InteractionMode.RECT]: "Drag a rectangle to reveal fog",
 };
 
@@ -59,6 +62,9 @@ export const MapControlsOverlay = ({
   const [isEditingName, setIsEditingName] = useState(false);
 
   const hint = MODE_HINTS[interactionMode];
+  const isBrushMode =
+    interactionMode === InteractionMode.DRAW ||
+    interactionMode === InteractionMode.COVER;
 
   const onSavePress = async () => {
     setIsEditingName(false);
@@ -128,10 +134,12 @@ export const MapControlsOverlay = ({
             ))}
           </View>
 
-          {interactionMode === InteractionMode.DRAW && (
+          {isBrushMode && (
             <View className="flex-row items-center justify-between w-full px-2 mt-1">
               <Text className="mr-3 font-bold text-xs text-content-base/70">
-                Erase Brush Size:
+                {interactionMode === InteractionMode.DRAW
+                  ? "Erase Brush Size:"
+                  : "Cover Brush Size:"}
               </Text>
               <SliderPrimary
                 value={eraseSize}
@@ -159,6 +167,7 @@ export const MapControlsOverlay = ({
               />
             </View>
           )}
+
 
           {hint && (
             <View className="w-full px-2 py-1 mt-1 bg-base-200/50 rounded-xl border border-base-300 flex-row items-center justify-between">
