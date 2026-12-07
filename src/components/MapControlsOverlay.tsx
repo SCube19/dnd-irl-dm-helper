@@ -1,17 +1,32 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, TextInput, Pressable } from "react-native";
 import ButtonPrimary from "./buttons/ButtonPrimary";
 import ButtonSecondary from "./buttons/ButtonSecondary";
 import SliderPrimary from "./sliders/SliderPrimary";
-import { InteractionMode } from "../layers/interaction";
 import SwitchPrimary from "./switches/SwitchPrimary";
 import Card from "./cards/Card";
 import { ViewerRole } from "../types/common";
+import { InteractionMode } from "../layers/interaction";
+
+const MIN_BRUSH_SIZE = 1;
+const MAX_BRUSH_SIZE = 7;
+const MIN_GRID_SPACING = 10;
+const MAX_GRID_SPACING = 100;
+const SLIDER_STEP = 1;
+
+const MODE_BUTTONS: [InteractionMode, string][] = [
+  [InteractionMode.PAN, "Pan"],
+  [InteractionMode.DRAW, "Erase"],
+  [InteractionMode.RECT, "Rect"],
+  [InteractionMode.GRID, "Grid"],
+];
+
+const MODE_HINTS: Partial<Record<InteractionMode, string>> = {
+  [InteractionMode.RECT]: "Drag a rectangle to reveal fog",
+};
 
 export interface MapControlsOverlayProps {
-  handleSave: () => void;
-  isEditingName: boolean;
-  setIsEditingName: (editing: boolean) => void;
+  handleSave: () => void | Promise<void>;
   mapName: string;
   setMapName: (name: string) => void;
   interactionMode: InteractionMode;
@@ -20,17 +35,14 @@ export interface MapControlsOverlayProps {
   setEraseSize: (size: number) => void;
   gridSpacing: number;
   setGridSpacing: (spacing: number) => void;
-  clearFogOfWar: () => void;
   fogOfWarVisible: boolean;
   setFogOfWarVisible: (visible: boolean) => void;
-  viewerRole?: ViewerRole;
-  setViewerRole?: (role: ViewerRole) => void;
+  viewerRole: ViewerRole;
+  setViewerRole: (role: ViewerRole) => void;
 }
 
 export const MapControlsOverlay = ({
   handleSave,
-  isEditingName,
-  setIsEditingName,
   mapName,
   setMapName,
   interactionMode,
@@ -39,16 +51,24 @@ export const MapControlsOverlay = ({
   setEraseSize,
   gridSpacing,
   setGridSpacing,
-  clearFogOfWar,
   fogOfWarVisible,
   setFogOfWarVisible,
-  viewerRole = "dm",
+  viewerRole,
   setViewerRole,
 }: MapControlsOverlayProps) => {
+  const [isEditingName, setIsEditingName] = useState(false);
+
+  const hint = MODE_HINTS[interactionMode];
+
+  const onSavePress = async () => {
+    setIsEditingName(false);
+    await handleSave();
+  };
+
   return (
     <View className="absolute top-6 left-6 right-6 z-50 flex-row justify-between items-start pointer-events-none">
       <View className="flex-row items-center pointer-events-auto gap-4">
-        <ButtonPrimary onPress={handleSave} className="px-6 py-3 shadow-xl">
+        <ButtonPrimary onPress={onSavePress} className="px-6 py-3 shadow-xl">
           Save State
         </ButtonPrimary>
 
@@ -71,93 +91,80 @@ export const MapControlsOverlay = ({
         </View>
       </View>
 
-      {/* Fog, Role & Draw Mode Controls */}
-      <View className="flex-row items-center gap-4">
+      <View className="flex-row items-start gap-4">
         <Card className="flex-row items-center gap-3 px-3 py-2 pointer-events-auto">
           <SwitchPrimary
             value={fogOfWarVisible}
             onValueChange={setFogOfWarVisible}
           />
-          {setViewerRole && (
-            <Pressable
-              onPress={() =>
-                setViewerRole(viewerRole === "dm" ? "player" : "dm")
-              }
-              className={`px-3 py-1.5 rounded-xl border ${
-                viewerRole === "dm"
-                  ? "bg-secondary/20 border-secondary/50"
-                  : "bg-base-300/60 border-base-300"
-              }`}
-            >
-              <Text className="text-xs font-bold text-content-base">
-                {viewerRole === "dm" ? "👁️ DM View" : "👥 Player View"}
-              </Text>
-            </Pressable>
-          )}
+          <Pressable
+            onPress={() => setViewerRole(viewerRole === "dm" ? "player" : "dm")}
+            className={`px-3 py-1.5 rounded-xl border ${
+              viewerRole === "dm"
+                ? "bg-secondary/20 border-secondary/50"
+                : "bg-base-300/60 border-base-300"
+            }`}
+          >
+            <Text className="text-xs font-bold text-content-base">
+              {viewerRole === "dm" ? "👁️ DM View" : "👥 Player View"}
+            </Text>
+          </Pressable>
         </Card>
 
-        <Card className="p-4 pointer-events-auto items-end gap-4 max-w-sm">
-          {/* Interaction Modes */}
-          <View className="flex-row gap-0">
-            <ButtonSecondary
-              onPress={() => setInteractionMode(InteractionMode.PAN)}
-              className={`w-20 ${interactionMode !== InteractionMode.PAN ? "opacity-30" : ""}`}
-            >
-              Pan
-            </ButtonSecondary>
-            <ButtonSecondary
-              onPress={() => setInteractionMode(InteractionMode.DRAW)}
-              className={`w-20 ${interactionMode !== InteractionMode.DRAW ? "opacity-30" : ""}`}
-            >
-              Erase
-            </ButtonSecondary>
-            <ButtonSecondary
-              onPress={() => setInteractionMode(InteractionMode.RECT)}
-              className={`w-20 ${interactionMode !== InteractionMode.RECT ? "opacity-30" : ""}`}
-            >
-              Rect
-            </ButtonSecondary>
-            <ButtonSecondary
-              onPress={() => setInteractionMode(InteractionMode.GRID)}
-              className={`w-20 ${interactionMode !== InteractionMode.GRID ? "opacity-30" : ""}`}
-            >
-              Grid
-            </ButtonSecondary>
+        <Card className="p-3 pointer-events-auto items-end gap-3 max-w-lg shadow-xl">
+          <View className="flex-row flex-wrap gap-1 justify-end max-w-md">
+            {MODE_BUTTONS.map(([mode, label]) => (
+              <ButtonSecondary
+                key={mode}
+                onPress={() => setInteractionMode(mode)}
+                className={`px-3 py-1.5 ${
+                  interactionMode === mode
+                    ? "border-primary bg-primary/20"
+                    : "opacity-40"
+                }`}
+              >
+                {label}
+              </ButtonSecondary>
+            ))}
           </View>
 
-          {/* Dynamic Controls depending on mode/needs */}
           {interactionMode === InteractionMode.DRAW && (
-            <View className="flex-row items-center justify-between w-full px-2 mt-2">
-              <Text className="mr-3 font-bold text-content-base/70">
-                Erase Size:
+            <View className="flex-row items-center justify-between w-full px-2 mt-1">
+              <Text className="mr-3 font-bold text-xs text-content-base/70">
+                Erase Brush Size:
               </Text>
               <SliderPrimary
                 value={eraseSize}
                 onValueChange={setEraseSize}
-                minimumValue={1}
-                maximumValue={7}
-                step={1}
+                minimumValue={MIN_BRUSH_SIZE}
+                maximumValue={MAX_BRUSH_SIZE}
+                step={SLIDER_STEP}
                 className="w-32"
               />
             </View>
           )}
 
           {interactionMode === InteractionMode.GRID && (
-            <View className="flex-row items-center justify-between w-full px-2 mt-2">
-              <Text className="mr-3 font-bold text-content-base/70">
+            <View className="flex-row items-center justify-between w-full px-2 mt-1">
+              <Text className="mr-3 font-bold text-xs text-content-base/70">
                 Grid Size:
               </Text>
               <SliderPrimary
                 value={gridSpacing}
-                onValueChange={(val) => {
-                  setGridSpacing(val);
-                  clearFogOfWar();
-                }}
-                minimumValue={10}
-                maximumValue={100}
-                step={1}
+                onValueChange={setGridSpacing}
+                minimumValue={MIN_GRID_SPACING}
+                maximumValue={MAX_GRID_SPACING}
+                step={SLIDER_STEP}
                 className="w-32"
               />
+            </View>
+          )}
+
+          {hint && (
+            <View className="w-full px-2 py-1 mt-1 bg-base-200/50 rounded-xl border border-base-300 flex-row items-center justify-between">
+              <Text className="text-xs text-content-base/70 font-semibold">
+                {hint}
+              </Text>
             </View>
           )}
         </Card>

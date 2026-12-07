@@ -1,0 +1,102 @@
+import React from "react";
+import FogShader from "../../shaders/FogShader";
+import { useFogOfWar } from "../../hooks/useFogOfWar";
+import { defineLayerKey, useLayerStore } from "../orchestrator";
+import { useLayerInteraction } from "../interaction";
+import { LAYER_Z, MapSpaceLayerView } from "../viewport";
+import { useGrid } from "./grid";
+import type { Measure, ViewerRole, XY } from "../../types/common";
+
+const FOG_LAYER_ID = "fog";
+const DEFAULT_VIEWER_ROLE: ViewerRole = "dm";
+const DEFAULT_ERASE_SIZE = 1;
+const DM_FOG_OPACITY = 0.35;
+const PLAYER_FOG_OPACITY = 1.0;
+
+type GridCell = { gridX: number; gridY: number };
+
+function brushRectFromCell(
+  cell: GridCell,
+  size: number,
+): { coord: XY; dim: Measure } {
+  const half = Math.floor(size / 2);
+  return {
+    coord: { x: cell.gridX - half, y: cell.gridY - half },
+    dim: { width: size, height: size },
+  };
+}
+
+function gridRectFromCells(
+  a: GridCell,
+  b: GridCell,
+): { coord: XY; dim: Measure } {
+  const minX = Math.min(a.gridX, b.gridX);
+  const minY = Math.min(a.gridY, b.gridY);
+  return {
+    coord: { x: minX, y: minY },
+    dim: {
+      width: Math.max(a.gridX, b.gridX) - minX + 1,
+      height: Math.max(a.gridY, b.gridY) - minY + 1,
+    },
+  };
+}
+
+export interface FogLayerState {
+  visible: boolean;
+  viewerRole: ViewerRole;
+  eraseSize: number;
+}
+
+export const FogLayerKey = defineLayerKey<FogLayerState>(FOG_LAYER_ID, {
+  visible: true,
+  viewerRole: DEFAULT_VIEWER_ROLE,
+  eraseSize: DEFAULT_ERASE_SIZE,
+});
+
+export function FogLayer() {
+  const { imageSize, gridSpacing, gridWidth, gridHeight, pixelToGrid } =
+    useGrid();
+  const [{ visible, viewerRole, eraseSize }] = useLayerStore(FogLayerKey);
+  const { revealTexture, handleReveal, getFogEpochNow } = useFogOfWar(
+    gridWidth,
+    gridHeight,
+  );
+
+  const revealBrush = (point: XY) => {
+    if (!visible) return;
+    const { coord, dim } = brushRectFromCell(pixelToGrid(point), eraseSize);
+    handleReveal(coord, dim);
+  };
+
+  const revealRect = (start: XY, end: XY) => {
+    if (!visible) return;
+    const { coord, dim } = gridRectFromCells(
+      pixelToGrid(start),
+      pixelToGrid(end),
+    );
+    handleReveal(coord, dim);
+  };
+
+  useLayerInteraction({
+    fogRevealPoint: ({ point }) => revealBrush(point),
+    fogRevealRect: ({ start, end }) => revealRect(start, end),
+  });
+
+  if (!visible || !revealTexture || imageSize.width === 0) return null;
+
+  return (
+    <MapSpaceLayerView zIndex={LAYER_Z.FOG}>
+      <FogShader
+        shaderSize={imageSize}
+        squareSize={{ width: gridSpacing, height: gridSpacing }}
+        revealTexture={revealTexture}
+        fogOpacity={
+          viewerRole === DEFAULT_VIEWER_ROLE
+            ? DM_FOG_OPACITY
+            : PLAYER_FOG_OPACITY
+        }
+        getFogEpochNow={getFogEpochNow}
+      />
+    </MapSpaceLayerView>
+  );
+}
