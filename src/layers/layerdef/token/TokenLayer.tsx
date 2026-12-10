@@ -78,12 +78,6 @@ export function TokenLayer() {
     [gridSpacing, gridWidth, gridHeight, imageSize.width, imageSize.height],
   );
 
-  useEffect(() => {
-    dragRef.current = null;
-    setHeldTokenId(null);
-    setHoverCell(null);
-  }, [gridSpacing]);
-
   const registerAnim = useCallback((id: string, anim: TokenAnim) => {
     const anims = animsRef.current;
     anims.set(id, anim);
@@ -146,31 +140,6 @@ export function TokenLayer() {
     setHeldTokenId(null);
     setHoverCell(null);
   };
-
-  useLayerPersistence<TokenLayerState, PersistedTokenLayerState>(
-    TokenLayerKey,
-    {
-      serialize: (state) => ({
-        tokens: state.tokens,
-        activeColor: state.activeColor,
-        activeSize: state.activeSize,
-        activeImageUri: state.activeImageUri,
-      }),
-      deserialize: (data) => {
-        if (!data) return;
-        const restoredTokens = data.tokens?.map(normalizeToken);
-        cancelActiveDrag(restoredTokens ?? tokens);
-        setTokenState((prev) => ({
-          tokens: restoredTokens ?? prev.tokens,
-          activeColor: data.activeColor ?? prev.activeColor,
-          activeSize: isTokenSize(data.activeSize)
-            ? data.activeSize
-            : prev.activeSize,
-          activeImageUri: data.activeImageUri ?? prev.activeImageUri,
-        }));
-      },
-    },
-  );
 
   const startDrag = ({ point }: PointPayload) => {
     const target = findTokenAtPoint(point);
@@ -345,6 +314,37 @@ export function TokenLayer() {
       tokens: prev.tokens.filter((t) => t.id !== target.id),
     }));
   };
+
+  useEffect(() => {
+    dragRef.current = null;
+    setHeldTokenId(null);
+    setHoverCell(null);
+  }, [gridSpacing]);
+
+  useLayerPersistence<TokenLayerState, PersistedTokenLayerState>(
+    TokenLayerKey,
+    {
+      serialize: (state) => ({
+        tokens: state.tokens,
+        activeColor: state.activeColor,
+        activeSize: state.activeSize,
+        activeImageUri: state.activeImageUri,
+      }),
+      deserialize: (data) => {
+        if (!data) return;
+        const restoredTokens = data.tokens?.map(normalizeToken);
+        cancelActiveDrag(restoredTokens ?? tokens);
+        setTokenState((prev) => ({
+          tokens: restoredTokens ?? prev.tokens,
+          activeColor: data.activeColor ?? prev.activeColor,
+          activeSize: isTokenSize(data.activeSize)
+            ? data.activeSize
+            : prev.activeSize,
+          activeImageUri: data.activeImageUri ?? prev.activeImageUri,
+        }));
+      },
+    },
+  );
 
   useLayerInteraction({
     mapHover: ({ point }) => {

@@ -8,7 +8,8 @@ import {
   BoundingBox,
 } from "../utils/platform";
 
-const DEFAULT_CURSOR = "move";
+import { CURSORS } from "../constants/ui";
+
 const MIN_PIXELS_VISIBLE = 100;
 
 export function useMapTransform(
@@ -23,7 +24,7 @@ export function useMapTransform(
     containerSize.height / 2 - contentSize.height / 2,
   );
   const scale = useSharedValue(initialScale);
-  const cursor = useSharedValue(DEFAULT_CURSOR);
+  const cursor = useSharedValue<string>(CURSORS.DEFAULT);
   const containerRef = useRef<View>(null);
   const hasCentered = useRef(false);
   const cursorChangeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -39,24 +40,6 @@ export function useMapTransform(
       if (box) containerBounds.current = box;
     });
   }, []);
-
-  useEffect(() => {
-    if (contentSize.width > 0 && contentSize.height > 0 && !hasCentered.current) {
-      translationX.value =
-        containerSize.width / 2 - (contentSize.width * scale.value) / 2;
-      translationY.value =
-        containerSize.height / 2 - (contentSize.height * scale.value) / 2;
-      hasCentered.current = true;
-    }
-  }, [
-    containerSize.width,
-    containerSize.height,
-    contentSize.width,
-    contentSize.height,
-    scale,
-    translationX,
-    translationY,
-  ]);
 
   const setTranslation = useCallback(
     (x: number, y: number) => {
@@ -83,11 +66,11 @@ export function useMapTransform(
   );
 
   const setCursor = useCallback(
-    (newCursor: string = DEFAULT_CURSOR, resetTimeout?: number) => {
+    (newCursor: string = CURSORS.DEFAULT, resetTimeout?: number) => {
       if (cursorChangeTimer.current) clearTimeout(cursorChangeTimer.current);
       if (resetTimeout !== undefined) {
         cursorChangeTimer.current = setTimeout(
-          () => (cursor.value = DEFAULT_CURSOR),
+          () => (cursor.value = CURSORS.DEFAULT),
           resetTimeout,
         );
       }
@@ -114,6 +97,24 @@ export function useMapTransform(
       ),
     [scale, translationX, translationY],
   );
+
+  useEffect(() => {
+    if (contentSize.width > 0 && contentSize.height > 0 && !hasCentered.current) {
+      translationX.value =
+        containerSize.width / 2 - (contentSize.width * scale.value) / 2;
+      translationY.value =
+        containerSize.height / 2 - (contentSize.height * scale.value) / 2;
+      hasCentered.current = true;
+    }
+  }, [
+    containerSize.width,
+    containerSize.height,
+    contentSize.width,
+    contentSize.height,
+    scale,
+    translationX,
+    translationY,
+  ]);
 
   return {
     translationX,

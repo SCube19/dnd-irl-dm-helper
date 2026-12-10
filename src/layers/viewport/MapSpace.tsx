@@ -2,6 +2,8 @@ import React, { createContext, useContext, useMemo } from "react";
 import { View, StyleSheet } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 
+const MapSpaceContext = createContext<MapSpaceValue | null>(null);
+
 export const MAP_MIN_SCALE = 0.25;
 export const MAP_MAX_SCALE = 5;
 export const MAP_INITIAL_SCALE = 1;
@@ -13,8 +15,6 @@ export interface MapSpaceValue {
   translationY: SharedValue<number>;
   containerSize: { width: number; height: number };
 }
-
-const MapSpaceContext = createContext<MapSpaceValue | null>(null);
 
 export function useMapSpace(): MapSpaceValue {
   const ctx = useContext(MapSpaceContext);

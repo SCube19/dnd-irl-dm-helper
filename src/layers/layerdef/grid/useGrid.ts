@@ -4,7 +4,8 @@ import type { XY } from "../../../types/common";
 
 const GRID_LAYER_ID = "grid";
 const DEFAULT_GRID_SPACING = 15;
-const MIN_GRID_METRIC = 1;
+
+export const MIN_GRID_SPACING = 1;
 
 export interface GridLayerState {
   spacing: number;
@@ -18,12 +19,18 @@ export const GridLayerKey = defineLayerKey<GridLayerState>(GRID_LAYER_ID, {
 export function useGrid() {
   const { imageSize } = useMapSpace();
   const [{ spacing }] = useLayerStore(GridLayerKey);
-  const gridSpacing = Math.max(MIN_GRID_METRIC, spacing);
+  const gridSpacing = Math.max(MIN_GRID_SPACING, spacing);
 
   return {
     gridSpacing,
-    gridWidth: Math.max(MIN_GRID_METRIC, Math.ceil(imageSize.width / gridSpacing)),
-    gridHeight: Math.max(MIN_GRID_METRIC, Math.ceil(imageSize.height / gridSpacing)),
+    gridWidth: Math.max(
+      MIN_GRID_SPACING,
+      Math.ceil(imageSize.width / gridSpacing),
+    ),
+    gridHeight: Math.max(
+      MIN_GRID_SPACING,
+      Math.ceil(imageSize.height / gridSpacing),
+    ),
     imageSize,
     pixelToGrid: (p: XY) => ({
       gridX: Math.floor(p.x / gridSpacing),

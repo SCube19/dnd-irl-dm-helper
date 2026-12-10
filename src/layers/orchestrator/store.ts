@@ -2,25 +2,26 @@ import { useCallback, useSyncExternalStore } from "react";
 import { useLayerServices } from "./OrchestratorContext";
 import { addToSetMap } from "./utils";
 
+type Listener = () => void;
+
 /** Typed handle for a layer's state slot: storage/save id + default state. */
 export interface LayerKey<S> {
   readonly id: string;
   readonly initialState: S;
 }
 
-export function defineLayerKey<S>(id: string, initialState: S): LayerKey<S> {
-  return { id, initialState };
-}
-
 export type LayerStateAction<S> = S | ((prev: S) => S);
 export type SetLayerState<S> = (action: LayerStateAction<S>) => void;
-type Listener = () => void;
 
 /** Keyed state shared between layers. Unwritten slots read as `initialState`. */
 export interface LayerStore {
   get<S>(key: LayerKey<S>): S;
   set<S>(key: LayerKey<S>, action: LayerStateAction<S>): void;
   subscribe(layerId: string, listener: Listener): () => void;
+}
+
+export function defineLayerKey<S>(id: string, initialState: S): LayerKey<S> {
+  return { id, initialState };
 }
 
 export function createLayerStore(): LayerStore {

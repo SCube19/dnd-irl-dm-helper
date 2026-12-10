@@ -80,6 +80,21 @@ function MapScreen({ route }: MapScreenProps) {
   );
   const metaRef = useLatest({ mapUri, mapName, currentDisplayUri });
 
+  const layerStorage = useMemo(
+    () =>
+      createRecordLayerStorage(initialLayersData, async (layers) => {
+        const meta = metaRef.current;
+        if (!meta.mapUri) return;
+        await MapDataStorage.saveMapData(meta.mapUri, {
+          name: meta.mapName,
+          imageUri: meta.currentDisplayUri,
+          layers,
+        });
+        alert("Map state saved!");
+      }),
+    [initialLayersData, metaRef],
+  );
+
   useEffect(() => {
     const loadInit = async () => {
       if (!mapUri) return;
@@ -108,21 +123,6 @@ function MapScreen({ route }: MapScreenProps) {
 
     loadInit();
   }, [mapUri]);
-
-  const layerStorage = useMemo(
-    () =>
-      createRecordLayerStorage(initialLayersData, async (layers) => {
-        const meta = metaRef.current;
-        if (!meta.mapUri) return;
-        await MapDataStorage.saveMapData(meta.mapUri, {
-          name: meta.mapName,
-          imageUri: meta.currentDisplayUri,
-          layers,
-        });
-        alert("Map state saved!");
-      }),
-    [initialLayersData, metaRef],
-  );
 
   if (isLoading || imageSize.width === 0) {
     return (

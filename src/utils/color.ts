@@ -1,15 +1,16 @@
+const HEX_RADIX = 16;
+const HEX_BYTE_LENGTH = 2;
+const HUE_SECTOR_DEG = 60;
+const PERCENT_MAX = 100;
+
+export const RGB_CHANNEL_MAX = 255;
+export const HUE_CIRCLE_DEG = 360;
+
 export interface RgbColor {
   r: number;
   g: number;
   b: number;
 }
-
-const RGB_CHANNEL_MAX = 255;
-const HEX_RADIX = 16;
-const HEX_BYTE_LENGTH = 2;
-const HUE_SECTOR_DEG = 60;
-const HUE_CIRCLE_DEG = 360;
-const PERCENT_MAX = 100;
 
 export const toRgbString = ({ r, g, b }: RgbColor) => `rgb(${r}, ${g}, ${b})`;
 

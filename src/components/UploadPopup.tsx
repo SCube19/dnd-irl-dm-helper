@@ -3,9 +3,9 @@ import { View, Pressable, Text, Modal, Image, Platform, TextInput } from "react-
 import * as ImagePicker from "expo-image-picker";
 import ButtonPrimary from "./buttons/ButtonPrimary";
 import ButtonSecondary from "./buttons/ButtonSecondary";
+import { UI_COLORS } from "../constants/ui";
 
 const MAP_IMAGE_PICKER_QUALITY = 0.8;
-const PLACEHOLDER_TEXT_COLOR = "#9ca3af";
 
 interface ImageUploadPopupProps {
   isVisible: boolean;
@@ -80,7 +80,7 @@ const UploadPopup: React.FC<ImageUploadPopupProps> = ({
             </Text>
             <TextInput
               placeholder="e.g. Goblin Ambush"
-              placeholderTextColor={PLACEHOLDER_TEXT_COLOR}
+              placeholderTextColor={UI_COLORS.PLACEHOLDER_TEXT}
               value={name}
               onChangeText={setName}
               className={`bg-base-200 p-4 rounded-xl text-content-base border-2 ${

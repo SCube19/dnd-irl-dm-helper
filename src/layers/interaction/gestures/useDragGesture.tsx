@@ -1,9 +1,8 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { Gesture } from "react-native-gesture-handler";
 import { MapTransformState } from "../../../hooks/useMapTransform";
+import { CURSORS } from "../../../constants/ui";
 import type { XY } from "../../../types/common";
-
-const CURSOR_GRABBING = "grabbing";
 
 interface DragGestureProps {
   transform: MapTransformState;
@@ -48,7 +47,7 @@ export function useDragGesture({
     .onBegin((e) => {
       isDraggingRef.current = true;
       activeOnEndRef.current = onEnd;
-      setCursor(CURSOR_GRABBING);
+      setCursor(CURSORS.GRABBING);
       onStart?.(getContentPoint(e));
     })
     .onUpdate((e) => onMove?.(getContentPoint(e)))
